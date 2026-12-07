@@ -1,7 +1,4 @@
-import type {
-  LocationSearchResponse,
-  LocationSuggestion,
-} from "@/features/route_planning/types/location";
+import type { LocationSearchResponse, LocationSuggestion } from "@/features/route_planning/types/location";
 
 function isLocationSuggestion(
   value: unknown
