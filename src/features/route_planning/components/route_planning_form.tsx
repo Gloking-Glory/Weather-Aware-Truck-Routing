@@ -11,11 +11,8 @@ import type {
   RouteAnalysisRequest,
   SamplingIntervalMiles,
 } from "@/features/route_planning/types/route";
+import { RoutePlanningFormProps } from "./types/props_types";
 import { getMinimumDepartureDateTime } from "./utilities/extended_functions";
-
-interface RoutePlanningFormProps {
-  onSubmit: (request: RouteAnalysisRequest) => void;
-}
 
 const SAMPLING_INTERVALS: SamplingIntervalMiles[] = [10, 25, 50];
 
@@ -26,7 +23,7 @@ const isSamplingInterval = (
 };
 
 export const RoutePlanningForm = ({
-  onSubmit,
+  onSubmit, isSubmitting
 }: RoutePlanningFormProps) => {
   const [origin, setOrigin] = useState<LocationSelection | null>(null);
   const [destination, setDestination] = useState<LocationSelection | null>(
@@ -227,9 +224,10 @@ export const RoutePlanningForm = ({
 
       <button
         type="submit"
+        disabled={isSubmitting}
         className="flex w-full items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 cursor-pointer"
       >
-        Analyze routes
+        {isSubmitting ? "Analyzing routes..." : "Analyze routes"}
       </button>
 
       <p className="text-center text-xs text-muted">
