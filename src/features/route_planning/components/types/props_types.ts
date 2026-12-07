@@ -1,6 +1,7 @@
 import { LocationSelection } from "../../types/location";
 import { RouteAnalysisRequest } from "../../types/route";
 import type { RouteAlternative } from "@/features/route_planning/types/route";
+import { RouteCheckpoint } from "../../types/weather";
 
 export interface LocationAutocompleteProps {
   label: string;
@@ -29,4 +30,22 @@ export interface LeafletRouteMapProps {
   selectedRouteId: string;
   origin: LocationSelection;
   destination: LocationSelection;
+}
+
+export interface ForecastSelectorProps {
+  forecastHours: readonly number[];
+  selectedForecastHour: number;
+  onSelect: (forecastHour: number) => void;
+}
+
+export interface WeatherMetricProps {
+  label: string;
+  value: string;
+  description?: string;
+}
+
+export interface CheckpointWeatherPanelProps {
+  checkpoint: RouteCheckpoint;
+  selectedForecastHour: number;
+  onSelectForecastHour: (forecastHour: number) => void;
 }
