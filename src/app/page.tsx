@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -5,17 +6,21 @@ import { useState } from "react";
 import { DashboardHeader } from "@/components/layout/dashboard_header";
 import { RoutePlanningForm } from "@/features/route_planning/components/route_planning_form";
 import { RouteList } from "@/features/route_planning/components/route_list";
+import RouteMap from "@/features/route_planning/components/route_map";
 import { useRouteAnalysis } from "@/features/route_planning/hooks/use_route_analysis";
 
 import type { RouteAnalysisRequest } from "@/features/route_planning/types/route";
 
 export default function Home() {
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [submittedRequest, setSubmittedRequest] =
+    useState<RouteAnalysisRequest | null>(null);
 
   const routeAnalysis = useRouteAnalysis();
 
   const handleRouteSubmit = (request: RouteAnalysisRequest): void => {
     setSelectedRouteId(null);
+    setSubmittedRequest(request);
 
     routeAnalysis.mutate(request, {
       onSuccess: (data) => {
@@ -105,13 +110,40 @@ export default function Home() {
               </div>
             )}
 
-            {routeAnalysis.isSuccess && routeAnalysis.data && (
-              <RouteList
-                analysis={routeAnalysis.data}
-                selectedRouteId={selectedRouteId}
-                onSelectRoute={setSelectedRouteId}
-              />
-            )}
+            {routeAnalysis.isSuccess &&
+              routeAnalysis.data &&
+              submittedRequest &&
+              selectedRouteId && (
+                <div className="space-y-6">
+                  <section
+                    aria-label="Route map"
+                    className="sticky top-0 z-20 space-y-3 bg-background pb-4 pt-2"
+                  >
+                    <div>
+                      <h2 className="text-base font-semibold">
+                        Route overview
+                      </h2>
+
+                      <p className="mt-1 text-sm text-muted">
+                        Select a route below to highlight it on the map.
+                      </p>
+                    </div>
+
+                    <RouteMap
+                      routes={routeAnalysis.data.routes}
+                      selectedRouteId={selectedRouteId}
+                      origin={submittedRequest.origin}
+                      destination={submittedRequest.destination}
+                    />
+                  </section>
+
+                  <RouteList
+                    analysis={routeAnalysis.data}
+                    selectedRouteId={selectedRouteId}
+                    onSelectRoute={setSelectedRouteId}
+                  />
+                </div>
+              )}
 
             {routeAnalysis.isIdle && (
               <div className="flex min-h-[350px] flex-col items-center justify-center text-center">
