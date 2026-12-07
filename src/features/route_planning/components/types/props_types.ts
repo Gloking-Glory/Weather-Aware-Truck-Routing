@@ -36,3 +36,9 @@ export interface ForecastSelectorProps {
   selectedForecastHour: number;
   onSelect: (forecastHour: number) => void;
 }
+
+export interface WeatherMetricProps {
+  label: string;
+  value: string;
+  description?: string;
+}
