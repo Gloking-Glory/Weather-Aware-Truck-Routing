@@ -53,22 +53,32 @@ export default function Home() {
           </p>
         </section>
 
-        <section className="grid items-start gap-6 lg:grid-cols-12">
-          <div className="rounded-xl border border-border bg-surface p-5 sm:p-6 lg:col-span-4">
-            <div className="mb-6">
-              <h2 className="text-base font-semibold">
-                Plan your journey
-              </h2>
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+          <div className="space-y-6 lg:col-span-4">
+            <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+              <div className="mb-6">
+                <h2 className="text-base font-semibold">
+                  Plan your journey
+                </h2>
 
-              <p className="mt-1 text-sm text-muted">
-                Enter your journey details to prepare a route analysis.
-              </p>
+                <p className="mt-1 text-sm text-muted">
+                  Enter your journey details to prepare a route analysis.
+                </p>
+              </div>
+
+              <RoutePlanningForm
+                onSubmit={handleRouteSubmit}
+                isSubmitting={routeAnalysis.isPending}
+              />
             </div>
 
-            <RoutePlanningForm
-              onSubmit={handleRouteSubmit}
-              isSubmitting={routeAnalysis.isPending}
-            />
+            {routeAnalysis.isSuccess && selectedRoute && (
+              <CheckpointWeatherPanel
+                checkpoint={selectedRoute.checkpoints[0]}
+                selectedForecastHour={selectedForecastHour}
+                onSelectForecastHour={setSelectedForecastHour}
+              />
+            )}
           </div>
 
           <div className="min-h-[420px] rounded-xl border border-border bg-surface p-5 sm:p-6 lg:col-span-8">
@@ -146,15 +156,6 @@ export default function Home() {
                     selectedRouteId={selectedRouteId}
                     onSelectRoute={setSelectedRouteId}
                   />
-                  
-                  {selectedRoute?.checkpoints.map((checkpoint) => (
-                    <CheckpointWeatherPanel
-                      key={checkpoint.id}
-                      checkpoint={checkpoint}
-                      selectedForecastHour={selectedForecastHour}
-                      onSelectForecastHour={setSelectedForecastHour}
-                    />
-                  ))}
                 </div>
               )}
 
