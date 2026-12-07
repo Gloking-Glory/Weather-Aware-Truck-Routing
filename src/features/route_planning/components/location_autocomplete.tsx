@@ -9,7 +9,7 @@ import { useDebounce } from "@/hooks/use_debounce";
 import { searchLocations } from "@/services/location_search_service";
 
 import type { LocationSuggestion } from "@/features/route_planning/types/location";
-import { LocationAutocompleteProps, SearchStatus } from "./types/route_types";
+import { LocationAutocompleteProps, SearchStatus } from "./types/props_types";
 
 export const LocationAutocomplete = ({
   label,
