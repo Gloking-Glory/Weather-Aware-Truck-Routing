@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -8,18 +7,23 @@ import { RoutePlanningForm } from "@/features/route_planning/components/route_pl
 import { RouteList } from "@/features/route_planning/components/route_list";
 import RouteMap from "@/features/route_planning/components/route_map";
 import { useRouteAnalysis } from "@/features/route_planning/hooks/use_route_analysis";
-
 import type { RouteAnalysisRequest } from "@/features/route_planning/types/route";
+import { CheckpointWeatherPanel } from "@/features/route_planning/components/checkpoint_weather_panel";
 
 export default function Home() {
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-  const [submittedRequest, setSubmittedRequest] =
-    useState<RouteAnalysisRequest | null>(null);
+  const [submittedRequest, setSubmittedRequest] = useState<RouteAnalysisRequest | null>(null);
+  const [selectedForecastHour, setSelectedForecastHour] = useState<number>(0);
 
   const routeAnalysis = useRouteAnalysis();
 
+  const selectedRoute = routeAnalysis.data?.routes.find(
+    (route) => route.id === selectedRouteId
+  );
+
   const handleRouteSubmit = (request: RouteAnalysisRequest): void => {
     setSelectedRouteId(null);
+    setSelectedForecastHour(0);
     setSubmittedRequest(request);
 
     routeAnalysis.mutate(request, {
@@ -121,7 +125,7 @@ export default function Home() {
                   >
                     <div>
                       <h2 className="text-base font-semibold">
-                        Route overview
+                        Route Overview
                       </h2>
 
                       <p className="mt-1 text-sm text-muted">
@@ -142,6 +146,15 @@ export default function Home() {
                     selectedRouteId={selectedRouteId}
                     onSelectRoute={setSelectedRouteId}
                   />
+                  
+                  {selectedRoute?.checkpoints.map((checkpoint) => (
+                    <CheckpointWeatherPanel
+                      key={checkpoint.id}
+                      checkpoint={checkpoint}
+                      selectedForecastHour={selectedForecastHour}
+                      onSelectForecastHour={setSelectedForecastHour}
+                    />
+                  ))}
                 </div>
               )}
 
