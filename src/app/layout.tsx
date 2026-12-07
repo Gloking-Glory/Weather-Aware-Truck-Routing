@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Weather Aware Truck Routing",
-  description: "Weather Aware Truck Routing",
+  description: "Plan safer truck journeys using route alternatives, weather forecasts and road risk analysis.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
