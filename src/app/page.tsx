@@ -40,7 +40,7 @@ export default function Home() {
           </p>
 
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Weather-aware truck routing
+            Weather-Aware Truck Routing
           </h1>
 
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">

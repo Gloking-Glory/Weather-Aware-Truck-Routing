@@ -13,7 +13,7 @@ export function DashboardHeader() {
               WeatherRoute
             </p>
             <p className="text-xs text-muted">
-              Truck routing intelligence
+              Truck Routing Intelligence
             </p>
           </div>
         </div>
@@ -21,7 +21,7 @@ export function DashboardHeader() {
         <div className="hidden items-center gap-2 sm:flex">
           <span className="size-2 rounded-full bg-emerald-500" />
           <span className="text-xs font-medium text-muted">
-            Weather monitoring
+            Weather Monitoring
           </span>
         </div>
       </div>

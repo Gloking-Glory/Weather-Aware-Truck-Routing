@@ -30,3 +30,9 @@ export interface LeafletRouteMapProps {
   origin: LocationSelection;
   destination: LocationSelection;
 }
+
+export interface ForecastSelectorProps {
+  forecastHours: readonly number[];
+  selectedForecastHour: number;
+  onSelect: (forecastHour: number) => void;
+}
