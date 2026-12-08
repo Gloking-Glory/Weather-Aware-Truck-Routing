@@ -1,5 +1,15 @@
 "use-client";
 
+import { SamplingIntervalMiles } from "../../types/route";
+
+const SAMPLING_INTERVALS: SamplingIntervalMiles[] = [10, 25, 50];
+
+export const isSamplingInterval = (
+  value: number
+): value is SamplingIntervalMiles => {
+  return SAMPLING_INTERVALS.includes(value as SamplingIntervalMiles);
+};
+
 export const getMinimumDepartureDateTime = (): string => {
   const minimum = new Date();
 

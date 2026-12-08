@@ -21,6 +21,8 @@ export default function Home() {
     (route) => route.id === selectedRouteId
   );
 
+  const selectedCheckpoint = selectedRoute?.checkpoints[0];
+
   const handleRouteSubmit = (request: RouteAnalysisRequest): void => {
     setSelectedRouteId(null);
     setSelectedForecastHour(0);
@@ -72,9 +74,9 @@ export default function Home() {
               />
             </div>
 
-            {routeAnalysis.isSuccess && selectedRoute && (
+            {routeAnalysis.isSuccess && selectedCheckpoint && (
               <CheckpointWeatherPanel
-                checkpoint={selectedRoute.checkpoints[0]}
+                checkpoint={selectedCheckpoint}
                 selectedForecastHour={selectedForecastHour}
                 onSelectForecastHour={setSelectedForecastHour}
               />

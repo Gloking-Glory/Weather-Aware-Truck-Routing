@@ -1,0 +1,284 @@
+import type { ReactNode } from "react";
+
+import { render, screen } from "@testing-library/react";
+import { useMap } from "react-leaflet";
+import L from "leaflet";
+
+import LeafletRouteMap from "../leaflet_route_map";
+
+import type { RouteAlternative } from "@/features/route_planning/types/route";
+import type { LocationSelection } from "@/features/route_planning/types/location";
+
+jest.mock("react-leaflet", () => ({
+  MapContainer: ({
+    children,
+    center,
+  }: {
+    children: ReactNode;
+    center: [number, number];
+  }) => (
+    <div
+      data-testid="map-container"
+      data-center={JSON.stringify(center)}
+    >
+      {children}
+    </div>
+  ),
+
+  TileLayer: ({ url }: { url: string }) => (
+    <div data-testid="tile-layer" data-url={url} />
+  ),
+
+  Polyline: ({
+    positions,
+    pathOptions,
+  }: {
+    positions: [number, number][];
+    pathOptions: Record<string, string | number>;
+  }) => (
+    <div
+      data-testid="polyline"
+      data-positions={JSON.stringify(positions)}
+      data-path-options={JSON.stringify(pathOptions)}
+    />
+  ),
+
+  Marker: ({
+    children,
+    position,
+    opacity,
+  }: {
+    children: ReactNode;
+    position: [number, number];
+    opacity?: number;
+  }) => (
+    <div
+      data-testid="marker"
+      data-position={JSON.stringify(position)}
+      data-opacity={opacity}
+    >
+      {children}
+    </div>
+  ),
+
+  Popup: ({ children }: { children: ReactNode }) => (
+    <div data-testid="popup">{children}</div>
+  ),
+
+  useMap: jest.fn(),
+}));
+
+jest.mock("leaflet", () => ({
+  __esModule: true,
+  default: {
+    divIcon: jest.fn((options) => options),
+    latLngBounds: jest.fn(() => "mock-bounds"),
+  },
+}));
+
+const mockMap = {
+  fitBounds: jest.fn(),
+};
+
+const origin: LocationSelection = {
+  name: "Ibadan",
+  latitude: 7.3775,
+  longitude: 3.947,
+};
+
+const destination: LocationSelection = {
+  name: "Lagos",
+  latitude: 6.5244,
+  longitude: 3.3792,
+};
+
+const createRoute = (
+  id: string,
+  name: string,
+  riskLevel: "LOW" | "MODERATE"
+): RouteAlternative => ({
+  id,
+  name,
+  distance_miles: 120,
+  duration_minutes: 150,
+  geometry: {
+    type: "LineString",
+    coordinates: [
+      [3.947, 7.3775],
+      [3.7, 7.1],
+      [3.3792, 6.5244],
+    ],
+  },
+  risk_summary: {
+    low: 5,
+    moderate: 2,
+    high: 0,
+    severe: 0,
+    no_travel: 0,
+  },
+  risk_segments: [
+    {
+      id: `${id}-segment-1`,
+      coordinates: [
+        [3.947, 7.3775],
+        [3.7, 7.1],
+      ],
+      risk_level: riskLevel,
+    },
+  ],
+  checkpoints: [
+    {
+      id: `${id}-checkpoint-1`,
+      name: `${name} Checkpoint`,
+      latitude: 7.1,
+      longitude: 3.7,
+      eta: "2026-12-09T10:00:00Z",
+      risk_level: riskLevel,
+      weather: {
+        temperature_f: 75,
+        wind_speed_mph: 12,
+        precipitation_probability: 20,
+        visibility_miles: 10,
+        description: "Clear skies",
+      },
+      forecasts: [],
+    },
+  ],
+});
+
+const mockRoutes: RouteAlternative[] = [
+  createRoute("route-1", "Fastest Route", "LOW"),
+  createRoute("route-2", "Weather-Safe Route", "MODERATE"),
+];
+
+describe("LeafletRouteMap", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    jest.mocked(useMap).mockReturnValue(
+      mockMap as unknown as ReturnType<typeof useMap>
+    );
+  });
+
+  const renderMap = (
+    selectedRouteId = "route-2",
+    routes = mockRoutes
+  ) =>
+    render(
+      <LeafletRouteMap
+        routes={routes}
+        selectedRouteId={selectedRouteId}
+        origin={origin}
+        destination={destination}
+      />
+    );
+
+  it("renders the map container and OpenStreetMap tile layer", () => {
+    renderMap();
+
+    expect(screen.getByTestId("map-container")).toBeInTheDocument();
+
+    expect(screen.getByTestId("map-container")).toHaveAttribute(
+      "data-center",
+      JSON.stringify([origin.latitude, origin.longitude])
+    );
+
+    expect(screen.getByTestId("tile-layer")).toHaveAttribute(
+      "data-url",
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+    );
+  });
+
+  it("renders the origin and destination markers", () => {
+    renderMap();
+
+    expect(screen.getByText("Origin: Ibadan")).toBeInTheDocument();
+    expect(screen.getByText("Destination: Lagos")).toBeInTheDocument();
+
+    expect(screen.getAllByTestId("marker")).toHaveLength(4);
+  });
+
+  it("renders route segments using the correct risk colours", () => {
+    renderMap();
+
+    const polylines = screen.getAllByTestId("polyline");
+
+    expect(polylines).toHaveLength(2);
+
+    expect(polylines[0]).toHaveAttribute(
+      "data-path-options",
+      JSON.stringify({
+        color: "#16a34a",
+        weight: 4,
+        opacity: 0.3,
+      })
+    );
+
+    expect(polylines[1]).toHaveAttribute(
+      "data-path-options",
+      JSON.stringify({
+        color: "#eab308",
+        weight: 7,
+        opacity: 0.95,
+      })
+    );
+  });
+
+  it("renders checkpoint markers and their weather information", () => {
+    renderMap();
+
+    expect(
+      screen.getByText("Weather-Safe Route Checkpoint")
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Risk: MODERATE")).toBeInTheDocument();
+    expect(screen.getAllByText("Clear skies")).toHaveLength(2);
+    expect(screen.getAllByText("Temperature: 75°F")).toHaveLength(2);
+    expect(screen.getAllByText("Wind: 12 mph")).toHaveLength(2);
+
+    expect(
+      screen.getAllByText("Precipitation: 20%")
+    ).toHaveLength(2);
+  });
+
+  it("highlights the selected route and dims the other routes", () => {
+    renderMap("route-2");
+
+    const markers = screen.getAllByTestId("marker");
+
+    expect(markers[0]).toHaveAttribute("data-opacity", "0.45");
+    expect(markers[1]).toHaveAttribute("data-opacity", "1");
+  });
+
+  it("fits the map to the selected route coordinates", () => {
+    renderMap("route-2");
+
+    expect(jest.mocked(L.latLngBounds)).toHaveBeenCalledWith([
+      [7.3775, 3.947],
+      [7.1, 3.7],
+      [6.5244, 3.3792],
+    ]);
+
+    expect(mockMap.fitBounds).toHaveBeenCalledWith("mock-bounds", {
+      padding: [40, 40],
+      maxZoom: 10,
+    });
+  });
+
+  it("falls back to the first route when the selected route ID is unavailable", () => {
+    renderMap("unknown-route");
+
+    expect(jest.mocked(L.latLngBounds)).toHaveBeenCalledWith([
+      [7.3775, 3.947],
+      [7.1, 3.7],
+      [6.5244, 3.3792],
+    ]);
+  });
+
+  it("renders nothing when no routes are available", () => {
+    const { container } = renderMap("route-1", []);
+
+    expect(container.firstChild).toBeNull();
+    expect(mockMap.fitBounds).not.toHaveBeenCalled();
+  });
+});

@@ -12,11 +12,10 @@ import type { LocationSuggestion } from "@/features/route_planning/types/locatio
 import { LocationAutocompleteProps, SearchStatus } from "./types/props_types";
 
 export const LocationAutocomplete = ({
-  label,
+  label, value,
   placeholder = "Search for a location",
-  value,
-  onChange,
   required = false,
+  onChange,
 }: LocationAutocompleteProps) => {
   const inputId = useId();
   const listboxId = useId();

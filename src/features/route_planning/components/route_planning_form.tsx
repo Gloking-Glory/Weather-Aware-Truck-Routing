@@ -7,28 +7,15 @@ import {
 import { LocationAutocomplete } from "./location_autocomplete";
 
 import type { LocationSelection } from "@/features/route_planning/types/location";
-import type {
-  RouteAnalysisRequest,
-  SamplingIntervalMiles,
-} from "@/features/route_planning/types/route";
+import type { RouteAnalysisRequest, SamplingIntervalMiles } from "@/features/route_planning/types/route";
 import { RoutePlanningFormProps } from "./types/props_types";
-import { getMinimumDepartureDateTime } from "./utilities/extended_functions";
-
-const SAMPLING_INTERVALS: SamplingIntervalMiles[] = [10, 25, 50];
-
-const isSamplingInterval = (
-  value: number
-): value is SamplingIntervalMiles => {
-  return SAMPLING_INTERVALS.includes(value as SamplingIntervalMiles);
-};
+import { getMinimumDepartureDateTime, isSamplingInterval } from "./utilities/extended_functions";
 
 export const RoutePlanningForm = ({
   onSubmit, isSubmitting
 }: RoutePlanningFormProps) => {
   const [origin, setOrigin] = useState<LocationSelection | null>(null);
-  const [destination, setDestination] = useState<LocationSelection | null>(
-    null
-  );
+  const [destination, setDestination] = useState<LocationSelection | null>(null);
 
   const [minDateTime, setMinDateTime] = useState<string>('');
 
@@ -40,8 +27,7 @@ export const RoutePlanningForm = ({
 
   const [departureTime, setDepartureTime] = useState("");
   const [loadWeight, setLoadWeight] = useState("");
-  const [samplingInterval, setSamplingInterval] =
-    useState<SamplingIntervalMiles>(25);
+  const [samplingInterval, setSamplingInterval] = useState<SamplingIntervalMiles>(25);
 
   const [formError, setFormError] = useState<string | null>(null);
 
