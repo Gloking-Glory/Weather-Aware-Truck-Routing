@@ -12,7 +12,9 @@ The application is built with Next.js, React, TypeScript, Tailwind CSS, TanStack
 
 ## Live Demo
 
-[View Live Demo](https://nigeria-city-search.vercel.app/)
+[Open the production deployment](https://weather-aware-truck-routing-mocked.vercel.app/)
+
+The deployed frontend currently uses mock route-analysis data. It demonstrates the frontend experience; live route generation, weather retrieval, and risk assessment depend on the Django backend integration.
 
 ## Table of Contents
 
@@ -350,6 +352,7 @@ weather-aware-truck-routing/
 │       └── location_search_service.ts
 │
 ├── coverage/
+├── .env.example
 ├── jest.config.ts
 ├── jest.setup.ts
 ├── next.config.ts
@@ -392,17 +395,25 @@ npm install
 
 ### 4. Configure environment variables
 
-Create a `.env.local` file in the project root.
+Create your local environment file from the committed example in the project root:
 
-Add:
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell, use:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and replace the placeholder with your Geoapify API key:
 
 ```env
 GEOAPIFY_API_KEY=your_geoapify_api_key
 ```
 
-Replace the placeholder with a valid Geoapify API key.
-
-Do not commit `.env.local` to GitHub.
+Keep `.env` local. It is ignored by Git and must not be committed. The `.env.example` file contains only a placeholder and should remain in the repository so other developers know which variables to configure.
 
 ### 5. Start the development server
 
@@ -431,6 +442,10 @@ The application should now be available locally.
 The Geoapify key is accessed only by the server-side provider.
 
 It must not be renamed to `NEXT_PUBLIC_GEOAPIFY_API_KEY`, because that would expose it to browser-side code.
+
+For local development, store the key in the root `.env` file. Next.js loads `.env` automatically. Restart the development server after changing environment variables.
+
+For the Vercel deployment, configure `GEOAPIFY_API_KEY` in the Vercel project's **Settings → Environment Variables**. Add it to the Production environment, and to Preview or Development if those deployments need location search. Redeploy after adding or changing the variable. Do not commit the real key or upload your local `.env` file to GitHub.
 
 ### Backend environment configuration
 
@@ -578,9 +593,9 @@ A successful response must follow this general structure:
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [-3.3792, 6.5244],
-          [-3.52, 6.65],
-          [-3.68, 6.82]
+          [3.3792, 6.5244],
+          [3.52, 6.65],
+          [3.68, 6.82]
         ]
       },
       "risk_summary": {
@@ -594,16 +609,16 @@ A successful response must follow this general structure:
         {
           "id": "segment-1",
           "coordinates": [
-            [-3.3792, 6.5244],
-            [-3.52, 6.65]
+            [3.3792, 6.5244],
+            [3.52, 6.65]
           ],
           "risk_level": "LOW"
         },
         {
           "id": "segment-2",
           "coordinates": [
-            [-3.52, 6.65],
-            [-3.68, 6.82]
+            [3.52, 6.65],
+            [3.68, 6.82]
           ],
           "risk_level": "MODERATE"
         }
@@ -613,7 +628,7 @@ A successful response must follow this general structure:
           "id": "checkpoint-1",
           "name": "Midpoint Checkpoint",
           "latitude": 6.82,
-          "longitude": -3.68,
+          "longitude": 3.68,
           "eta": "2026-12-10T10:00:00.000Z",
           "risk_level": "LOW",
           "weather": {
@@ -702,7 +717,7 @@ GeoJSON coordinates must use:
 For example:
 
 ```json
-[-3.3792, 6.5244]
+[3.3792, 6.5244]
 ```
 
 This ordering is important because the frontend map uses GeoJSON longitude-latitude ordering.
