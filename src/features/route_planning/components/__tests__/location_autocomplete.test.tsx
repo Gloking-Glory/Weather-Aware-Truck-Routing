@@ -177,4 +177,311 @@ describe("LocationAutocomplete", () => {
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
+
+    it("navigates suggestions with ArrowDown and wraps to the first suggestion", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Origin" });
+
+    fireEvent.change(input, {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    const options = screen.getAllByRole("option");
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(options[0]).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(options[1]).toHaveAttribute("aria-selected", "true");
+
+    // Moving down from the last suggestion returns to the first.
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(options[0]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("wraps to the last suggestion when ArrowUp is pressed before selecting one", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Origin" });
+
+    fireEvent.change(input, {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    const options = screen.getAllByRole("option");
+
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+
+    expect(options[1]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("selects the active suggestion when Enter is pressed", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Origin" });
+
+    fireEvent.change(input, {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onChange).toHaveBeenCalledWith({
+      name: "Lagos, Nigeria",
+      latitude: 6.5244,
+      longitude: 3.3792,
+    });
+
+    expect(input).toHaveValue("Lagos, Nigeria");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("closes suggestions when Escape is pressed", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Origin" });
+
+    fireEvent.change(input, {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+    it("displays the error message when location search fails", async () => {
+    mockedSearchLocations.mockRejectedValue(
+      new Error("Network error")
+    );
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Origin" }), {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Network error"
+    );
+  });
+
+  it("displays a fallback message when search rejects with a non-Error value", async () => {
+    mockedSearchLocations.mockRejectedValue("Unexpected failure");
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Origin" }), {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to search locations."
+    );
+  });
+
+  it("displays a message when no locations are found", async () => {
+    mockedSearchLocations.mockResolvedValue([]);
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Origin" }), {
+      target: { value: "Unknown place" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(await screen.findByText("No locations found.")).toBeInTheDocument();
+  });
+
+    it("clears the selected location when the input is edited", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    const { rerender } = render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Origin" });
+
+    fireEvent.change(input, {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    fireEvent.click(
+      screen.getByRole("option", { name: "Lagos, Nigeria" })
+    );
+
+    expect(onChange).toHaveBeenCalledWith({
+      name: "Lagos, Nigeria",
+      latitude: 6.5244,
+      longitude: 3.3792,
+    });
+
+    rerender(
+      <LocationAutocomplete
+        label="Origin"
+        value={{
+          name: "Lagos, Nigeria",
+          latitude: 6.5244,
+          longitude: 3.3792,
+        }}
+        onChange={onChange}
+      />
+    );
+
+    fireEvent.change(input, {
+      target: { value: "Abuja" },
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("reopens suggestions when the input receives focus", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    render(
+      <LocationAutocomplete
+        label="Origin"
+        value={null}
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Origin" });
+
+    fireEvent.change(input, {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    fireEvent.focus(input);
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  it("closes suggestions when the user clicks outside the component", async () => {
+    mockedSearchLocations.mockResolvedValue(mockLocations);
+
+    render(
+      <>
+        <LocationAutocomplete
+          label="Origin"
+          value={null}
+          onChange={onChange}
+        />
+        <button type="button">Outside</button>
+      </>
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Origin" }), {
+      target: { value: "Lagos" },
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Outside" }));
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
 });
