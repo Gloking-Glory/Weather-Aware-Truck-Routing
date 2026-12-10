@@ -109,37 +109,61 @@ const createRoute = (
       [3.3792, 6.5244],
     ],
   },
-  risk_summary: {
-    low: 5,
-    moderate: 2,
-    high: 0,
-    severe: 0,
-    no_travel: 0,
+  risk_summary_miles: {
+    low_miles: 5,
+    moderate_miles: 2,
+    high_miles: 0,
+    severe_miles: 0,
+    no_travel_miles: 0,
+    partially_assessed_miles: 0,
+    unavailable_miles: 0,
+    average_risk_score: 1.5,
+    assessment_status: "COMPLETE",
   },
   risk_segments: [
     {
       id: `${id}-segment-1`,
-      coordinates: [
-        [3.947, 7.3775],
-        [3.7, 7.1],
-      ],
+      start_checkpoint_index: 0,
+      end_checkpoint_index: 1,
+      start_distance_miles: 0,
+      end_distance_miles: 30,
+      distance_miles: 30,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [3.947, 7.3775],
+          [3.7, 7.1],
+        ],
+      },
       risk_level: riskLevel,
+      assessment_status: "COMPLETE",
+      forecasts: [],
     },
   ],
   checkpoints: [
     {
-      id: `${id}-checkpoint-1`,
-      name: `${name} Checkpoint`,
+      checkpoint_index: 1,
+      distance_miles: 30,
       latitude: 7.1,
       longitude: 3.7,
-      eta: "2026-12-09T10:00:00Z",
+      estimated_arrival_time: "2026-12-09T10:00:00Z",
+      forecast_status: "COMPLETE",
+      available_forecast_hours: 3,
+      missing_forecast_hours: [],
+      weather_sample_time: "2026-12-09T10:00:00Z",
       risk_level: riskLevel,
+      risk_assessment_status: "COMPLETE",
       weather: {
+        sample_time: "2026-12-09T10:00:00Z",
         temperature_f: 75,
         wind_speed_mph: 12,
-        precipitation_probability: 20,
-        visibility_miles: 10,
-        description: "Clear skies",
+        rain_inches: 0,
+        showers_inches: 0,
+        rainfall_inches: 0,
+        snowfall_inches: 0,
+        precipitation_probability_percent: 20,
+        visibility_meters: 16093.44,
+        weather_code: 0,
       },
       forecasts: [],
     },
@@ -224,7 +248,7 @@ describe("LeafletRouteMap", () => {
     );
   });
 
-  it("renders checkpoint markers and their weather information", () => {
+  it("renders checkpoint markers and their weather measurements", () => {
     renderMap();
 
     expect(
@@ -232,7 +256,6 @@ describe("LeafletRouteMap", () => {
     ).toBeInTheDocument();
 
     expect(screen.getByText("Risk: MODERATE")).toBeInTheDocument();
-    expect(screen.getAllByText("Clear skies")).toHaveLength(2);
     expect(screen.getAllByText("Temperature: 75°F")).toHaveLength(2);
     expect(screen.getAllByText("Wind: 12 mph")).toHaveLength(2);
 
