@@ -33,7 +33,6 @@ export interface LeafletRouteMapProps {
 }
 
 export interface ForecastSelectorProps {
-  forecastHours: readonly number[];
   selectedForecastHour: number;
   onSelect: (forecastHour: number) => void;
 }
