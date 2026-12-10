@@ -14,63 +14,108 @@ const mockRoute: RouteAlternative = {
     coordinates: [
       [-1.5, 7.3],
       [-1.2, 7.5],
+      [-1.0, 7.7],
     ],
   },
-  risk_summary: {
-    low: 5,
-    moderate: 3,
-    high: 2,
-    severe: 0,
-    no_travel: 0,
+  risk_summary_miles: {
+    low_miles: 5,
+    moderate_miles: 3,
+    high_miles: 2,
+    severe_miles: 0,
+    no_travel_miles: 0,
+    partially_assessed_miles: 0,
+    unavailable_miles: 0,
+    average_risk_score: 1.5,
+    assessment_status: "COMPLETE",
   },
   risk_segments: [
     {
       id: "segment-1",
-      coordinates: [
-        [-1.5, 7.3],
-        [-1.2, 7.5],
-      ],
+      start_checkpoint_index: 0,
+      end_checkpoint_index: 1,
+      start_distance_miles: 0,
+      end_distance_miles: 120,
+      distance_miles: 120,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-1.5, 7.3],
+          [-1.2, 7.5],
+        ],
+      },
       risk_level: "LOW",
+      assessment_status: "COMPLETE",
+      forecasts: [],
     },
     {
       id: "segment-2",
-      coordinates: [
-        [-1.2, 7.5],
-        [-1.0, 7.7],
-      ],
+      start_checkpoint_index: 1,
+      end_checkpoint_index: 2,
+      start_distance_miles: 120,
+      end_distance_miles: 245.5,
+      distance_miles: 125.5,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-1.2, 7.5],
+          [-1.0, 7.7],
+        ],
+      },
       risk_level: "MODERATE",
+      assessment_status: "COMPLETE",
+      forecasts: [],
     },
   ],
   checkpoints: [
     {
-      id: "checkpoint-1",
-      name: "Checkpoint One",
+      checkpoint_index: 1,
+      distance_miles: 120,
       latitude: 7.3,
       longitude: 3.9,
-      eta: "2026-12-09T10:00:00Z",
+      estimated_arrival_time: "2026-12-09T10:00:00Z",
+      forecast_status: "COMPLETE",
+      available_forecast_hours: 3,
+      missing_forecast_hours: [],
+      weather_sample_time: "2026-12-09T10:00:00Z",
       risk_level: "LOW",
+      risk_assessment_status: "COMPLETE",
       weather: {
+        sample_time: "2026-12-09T10:00:00Z",
         temperature_f: 75,
         wind_speed_mph: 12,
-        precipitation_probability: 20,
-        visibility_miles: 10,
-        description: "Clear skies",
+        rain_inches: 0,
+        showers_inches: 0,
+        rainfall_inches: 0,
+        snowfall_inches: 0,
+        precipitation_probability_percent: 20,
+        visibility_meters: 16093.44,
+        weather_code: 0,
       },
       forecasts: [],
     },
     {
-      id: "checkpoint-2",
-      name: "Checkpoint Two",
+      checkpoint_index: 2,
+      distance_miles: 245.5,
       latitude: 7.5,
       longitude: 4.1,
-      eta: "2026-12-09T11:00:00Z",
+      estimated_arrival_time: "2026-12-09T11:00:00Z",
+      forecast_status: "COMPLETE",
+      available_forecast_hours: 3,
+      missing_forecast_hours: [],
+      weather_sample_time: "2026-12-09T11:00:00Z",
       risk_level: "MODERATE",
+      risk_assessment_status: "COMPLETE",
       weather: {
+        sample_time: "2026-12-09T11:00:00Z",
         temperature_f: 80,
         wind_speed_mph: 18,
-        precipitation_probability: 50,
-        visibility_miles: 7,
-        description: "Light rain",
+        rain_inches: 0.1,
+        showers_inches: 0,
+        rainfall_inches: 0.1,
+        snowfall_inches: 0,
+        precipitation_probability_percent: 50,
+        visibility_meters: 11265.408,
+        weather_code: 0,
       },
       forecasts: [],
     },
@@ -212,12 +257,12 @@ describe("RouteCard", () => {
       />
     );
 
-    expect(screen.getByText("LOW: 5")).toBeInTheDocument();
-    expect(screen.getByText("MODERATE: 3")).toBeInTheDocument();
-    expect(screen.getByText("HIGH: 2")).toBeInTheDocument();
+    expect(screen.getByText("LOW: 5.0 mi")).toBeInTheDocument();
+    expect(screen.getByText("MODERATE: 3.0 mi")).toBeInTheDocument();
+    expect(screen.getByText("HIGH: 2.0 mi")).toBeInTheDocument();
   });
 
-  it("does not display risk levels with zero counts", () => {
+  it("does not display risk levels with zero distances", () => {
     render(
       <RouteCard
         route={mockRoute}
@@ -227,8 +272,8 @@ describe("RouteCard", () => {
       />
     );
 
-    expect(screen.queryByText("SEVERE: 0")).not.toBeInTheDocument();
-    expect(screen.queryByText("NO TRAVEL: 0")).not.toBeInTheDocument();
+    expect(screen.queryByText("SEVERE: 0.0 mi")).not.toBeInTheDocument();
+    expect(screen.queryByText("NO TRAVEL: 0.0 mi")).not.toBeInTheDocument();
   });
 
   it("displays the number of weather checkpoints and route segments", () => {
