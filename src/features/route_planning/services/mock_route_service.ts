@@ -142,6 +142,30 @@ function createRouteGeometry(
   });
 }
 
+function getCoordinateAtDistance(
+  coordinates: GeoJSONPosition[],
+  distanceMiles: number,
+  totalDistanceMiles: number
+): GeoJSONPosition {
+  const position =
+    (distanceMiles / totalDistanceMiles) * (coordinates.length - 1);
+
+  const startIndex = Math.min(
+    Math.floor(position),
+    coordinates.length - 2
+  );
+
+  const fraction = position - startIndex;
+
+  const start = coordinates[startIndex];
+  const end = coordinates[startIndex + 1];
+
+  return [
+    start[0] + (end[0] - start[0]) * fraction,
+    start[1] + (end[1] - start[1]) * fraction,
+  ];
+}
+
 function createWeather(
   baseWeather: RouteConfig["weather"],
   sampleTime: string,
@@ -217,15 +241,38 @@ function createCheckpoints(
   durationMinutes: number,
   baseRisk: RiskLevel,
   baseWeather: RouteConfig["weather"],
-  totalDistanceMiles: number
+  totalDistanceMiles: number,
+  samplingIntervalMiles: number
 ): RouteCheckpoint[] {
-  return coordinates.map((coordinate, index) => {
-    const checkpointDistanceMiles =
-      (totalDistanceMiles * index) / (coordinates.length - 1);
+  const checkpointDistances = [0];
+
+  for (
+    let distance = samplingIntervalMiles;
+    distance < totalDistanceMiles;
+    distance += samplingIntervalMiles
+  ) {
+    checkpointDistances.push(distance);
+  }
+
+  if (
+    checkpointDistances[checkpointDistances.length - 1] !==
+    totalDistanceMiles
+  ) {
+    checkpointDistances.push(totalDistanceMiles);
+  }
+
+  return checkpointDistances.map((distanceMiles, index) => {
+    const fraction = distanceMiles / totalDistanceMiles;
+
+    const coordinate = getCoordinateAtDistance(
+      coordinates,
+      distanceMiles,
+      totalDistanceMiles
+    );
 
     const estimatedArrivalTime = addMinutes(
       departureDate,
-      (durationMinutes * index) / (coordinates.length - 1)
+      durationMinutes * fraction
     );
 
     const arrivalDate = new Date(estimatedArrivalTime);
@@ -238,7 +285,7 @@ function createCheckpoints(
 
     return {
       checkpoint_index: index,
-      distance_miles: checkpointDistanceMiles,
+      distance_miles: distanceMiles,
       longitude: coordinate[0],
       latitude: coordinate[1],
       estimated_arrival_time: estimatedArrivalTime,
@@ -260,40 +307,43 @@ function createCheckpoints(
 
 function createRiskSegments(
   routeId: string,
-  coordinates: GeoJSONPosition[],
+  checkpoints: RouteCheckpoint[],
   risks: RiskLevel[],
-  distanceMiles: number,
   departureDate: Date,
   durationMinutes: number
 ): RouteRiskSegment[] {
-  return risks.map((riskLevel, index) => {
-    const startDistanceMiles =
-      (distanceMiles * index) / risks.length;
+  return checkpoints.slice(0, -1).map((checkpoint, index) => {
+    const nextCheckpoint = checkpoints[index + 1];
+    const riskLevel = risks[index % risks.length];
 
-    const endDistanceMiles =
-      (distanceMiles * (index + 1)) / risks.length;
+    const startDistanceMiles = checkpoint.distance_miles;
+    const endDistanceMiles = nextCheckpoint.distance_miles;
 
-    // Use the segment's midpoint as its estimated travel time.
     const segmentMidpointFraction =
-      (index + 0.5) / risks.length;
+      (startDistanceMiles + endDistanceMiles) /
+      (2 * nextCheckpoint.distance_miles *
+        (durationMinutes > 0 ? 1 : 1));
 
     const segmentArrivalDate = new Date(
       departureDate.getTime() +
-        durationMinutes * segmentMidpointFraction * 60_000
+        durationMinutes *
+          ((startDistanceMiles + endDistanceMiles) /
+            (2 * checkpoints[checkpoints.length - 1].distance_miles)) *
+          60_000
     );
 
     return {
       id: `${routeId}-segment-${index + 1}`,
-      start_checkpoint_index: index,
-      end_checkpoint_index: index + 1,
+      start_checkpoint_index: checkpoint.checkpoint_index,
+      end_checkpoint_index: nextCheckpoint.checkpoint_index,
       start_distance_miles: startDistanceMiles,
       end_distance_miles: endDistanceMiles,
       distance_miles: endDistanceMiles - startDistanceMiles,
       geometry: {
         type: "LineString",
         coordinates: [
-          coordinates[index],
-          coordinates[index + 1],
+          [checkpoint.longitude, checkpoint.latitude],
+          [nextCheckpoint.longitude, nextCheckpoint.latitude],
         ],
       },
       risk_level: riskLevel,
@@ -375,6 +425,23 @@ function createMockResponse(
       config.offsetDirection
     );
 
+    const checkpoints = createCheckpoints(
+      coordinates,
+      departureDate,
+      config.durationMinutes,
+      config.checkpointRisk,
+      config.weather,
+      config.distanceMiles,
+      request.sampling_interval_miles
+    );
+
+    const segmentRisks = checkpoints
+      .slice(0, -1)
+      .map(
+        (_, index) =>
+          config.segmentRisks[index % config.segmentRisks.length]
+      );
+
     return {
       id: config.id,
       name: config.name,
@@ -385,25 +452,17 @@ function createMockResponse(
         coordinates,
       },
       risk_summary_miles: createRiskSummary(
-        config.segmentRisks,
+        segmentRisks,
         config.distanceMiles
       ),
       risk_segments: createRiskSegments(
         config.id,
-        coordinates,
-        config.segmentRisks,
-        config.distanceMiles,
+        checkpoints,
+        segmentRisks,
         departureDate,
         config.durationMinutes
       ),
-      checkpoints: createCheckpoints(
-        coordinates,
-        departureDate,
-        config.durationMinutes,
-        config.checkpointRisk,
-        config.weather,
-        config.distanceMiles
-      ),
+      checkpoints,
     };
   });
 

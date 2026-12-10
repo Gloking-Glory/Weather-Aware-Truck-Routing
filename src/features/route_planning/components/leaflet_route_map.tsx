@@ -177,7 +177,7 @@ export default function LeafletRouteMap({
                       <strong>{route.name}</strong>
 
                       <p>
-                        Checkpoint {checkpoint.checkpoint_index} —{" "}
+                        Checkpoint {checkpoint.checkpoint_index + 1} —{" "}
                         {checkpoint.distance_miles.toFixed(1)} miles
                       </p>
 

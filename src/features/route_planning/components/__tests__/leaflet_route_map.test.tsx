@@ -252,7 +252,7 @@ describe("LeafletRouteMap", () => {
     renderMap();
 
     expect(screen.getAllByText("Weather-Safe Route")).toHaveLength(1);
-    expect(screen.getAllByText(/Checkpoint\s+1/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Checkpoint\s+2/).length).toBeGreaterThan(0);
 
     expect(screen.getAllByText(/Risk:\s*MODERATE/)).toHaveLength(1);
     expect(screen.getAllByText(/Temperature:\s*75°F/)).toHaveLength(2);
