@@ -319,11 +319,6 @@ function createRiskSegments(
     const startDistanceMiles = checkpoint.distance_miles;
     const endDistanceMiles = nextCheckpoint.distance_miles;
 
-    const segmentMidpointFraction =
-      (startDistanceMiles + endDistanceMiles) /
-      (2 * nextCheckpoint.distance_miles *
-        (durationMinutes > 0 ? 1 : 1));
-
     const segmentArrivalDate = new Date(
       departureDate.getTime() +
         durationMinutes *
@@ -369,12 +364,11 @@ function createRiskSegments(
   });
 }
 
-function createRiskSummary(
-  risks: RiskLevel[],
-  distanceMiles: number
-) {
-  const mileagePerSegment = distanceMiles / risks.length;
 
+function createRiskSummary(
+  checkpoints: RouteCheckpoint[],
+  risks: RiskLevel[]
+) {
   const summary = {
     low_miles: 0,
     moderate_miles: 0,
@@ -383,7 +377,7 @@ function createRiskSummary(
     no_travel_miles: 0,
     partially_assessed_miles: 0,
     unavailable_miles: 0,
-    average_risk_score: 0,
+    average_risk_score: null as number | null,
     assessment_status: "COMPLETE" as AssessmentStatus,
   };
 
@@ -395,7 +389,21 @@ function createRiskSummary(
     NO_TRAVEL: 4,
   };
 
-  for (const risk of risks) {
+  let weightedRiskScore = 0;
+  let totalDistanceMiles = 0;
+
+  risks.forEach((risk, index) => {
+    const startCheckpoint = checkpoints[index];
+    const endCheckpoint = checkpoints[index + 1];
+
+    if (!startCheckpoint || !endCheckpoint) {
+      return;
+    }
+
+    const segmentDistance =
+      endCheckpoint.distance_miles -
+      startCheckpoint.distance_miles;
+
     const key = `${risk.toLowerCase()}_miles` as
       | "low_miles"
       | "moderate_miles"
@@ -403,12 +411,18 @@ function createRiskSummary(
       | "severe_miles"
       | "no_travel_miles";
 
-    summary[key] += mileagePerSegment;
-    summary.average_risk_score +=
-      severity[risk] * mileagePerSegment;
-  }
+    summary[key] += segmentDistance;
 
-  summary.average_risk_score /= distanceMiles;
+    weightedRiskScore +=
+      severity[risk] * segmentDistance;
+
+    totalDistanceMiles += segmentDistance;
+  });
+
+  if (totalDistanceMiles > 0) {
+    summary.average_risk_score =
+      weightedRiskScore / totalDistanceMiles;
+  }
 
   return summary;
 }
@@ -452,8 +466,8 @@ function createMockResponse(
         coordinates,
       },
       risk_summary_miles: createRiskSummary(
-        segmentRisks,
-        config.distanceMiles
+        checkpoints,
+        segmentRisks
       ),
       risk_segments: createRiskSegments(
         config.id,
