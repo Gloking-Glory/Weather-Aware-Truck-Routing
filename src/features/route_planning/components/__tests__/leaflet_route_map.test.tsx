@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 
@@ -47,15 +47,26 @@ jest.mock("react-leaflet", () => ({
     children,
     position,
     opacity,
+    eventHandlers,
+    icon,
   }: {
     children: ReactNode;
     position: [number, number];
     opacity?: number;
+    eventHandlers?: {
+      click?: () => void;
+    };
+    icon?: {
+      html?: string;
+    };
   }) => (
     <div
       data-testid="marker"
       data-position={JSON.stringify(position)}
       data-opacity={opacity}
+      data-icon-html={icon?.html}
+      role={eventHandlers?.click ? "button" : undefined}
+      onClick={eventHandlers?.click}
     >
       {children}
     </div>
@@ -175,6 +186,8 @@ const mockRoutes: RouteAlternative[] = [
   createRoute("route-2", "Weather-Safe Route", "MODERATE"),
 ];
 
+const mockOnSelectCheckpoint = jest.fn();
+
 describe("LeafletRouteMap", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -186,12 +199,15 @@ describe("LeafletRouteMap", () => {
 
   const renderMap = (
     selectedRouteId = "route-2",
-    routes = mockRoutes
+    routes = mockRoutes,
+    selectedCheckpointIndex: number | null = 1
   ) =>
     render(
       <LeafletRouteMap
         routes={routes}
         selectedRouteId={selectedRouteId}
+        selectedCheckpointIndex={selectedCheckpointIndex}
+        onSelectCheckpoint={mockOnSelectCheckpoint}
         origin={origin}
         destination={destination}
       />
@@ -299,5 +315,27 @@ describe("LeafletRouteMap", () => {
 
     expect(container.firstChild).toBeNull();
     expect(mockMap.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("selects a checkpoint when its marker on the selected route is clicked", () => {
+    renderMap();
+
+    const markers = screen.getAllByTestId("marker");
+
+    // Marker order: route-1 checkpoint, route-2 checkpoint,
+    // origin, destination.
+    fireEvent.click(markers[1]);
+
+    expect(mockOnSelectCheckpoint).toHaveBeenCalledWith(1);
+  });
+
+  it("does not select checkpoints belonging to an unselected route", () => {
+    renderMap();
+
+    const markers = screen.getAllByTestId("marker");
+
+    fireEvent.click(markers[0]);
+
+    expect(mockOnSelectCheckpoint).not.toHaveBeenCalled();
   });
 });

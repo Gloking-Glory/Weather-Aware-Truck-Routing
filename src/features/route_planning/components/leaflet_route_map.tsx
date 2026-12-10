@@ -86,6 +86,8 @@ export default function LeafletRouteMap({
   selectedRouteId,
   origin,
   destination,
+  selectedCheckpointIndex,
+  onSelectCheckpoint,
 }: LeafletRouteMapProps) {
   const selectedRoute =
     routes.find((route) => route.id === selectedRouteId) ?? routes[0];
@@ -166,11 +168,27 @@ export default function LeafletRouteMap({
                   key={checkpoint.checkpoint_index}
                   position={[checkpoint.latitude, checkpoint.longitude]}
                   icon={
-                    riskLevel
-                      ? checkpointIcons[riskLevel]
-                      : unassessedCheckpointIcon
+                    isSelected &&
+                    checkpoint.checkpoint_index === selectedCheckpointIndex
+                      ? createMarkerIcon(
+                          String(checkpoint.checkpoint_index + 1),
+                          riskLevel
+                            ? RISK_COLORS[riskLevel]
+                            : UNASSESSED_COLOR
+                        )
+                      : riskLevel
+                        ? checkpointIcons[riskLevel]
+                        : unassessedCheckpointIcon
                   }
                   opacity={isSelected ? 1 : 0.45}
+                  eventHandlers={
+                    isSelected
+                      ? {
+                          click: () =>
+                            onSelectCheckpoint(checkpoint.checkpoint_index),
+                        }
+                      : undefined
+                  }
                 >
                   <Popup>
                     <div>
