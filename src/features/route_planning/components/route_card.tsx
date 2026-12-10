@@ -1,4 +1,3 @@
-import type { RouteAlternative } from "@/features/route_planning/types/route";
 import type { RiskLevel } from "@/features/route_planning/types/weather";
 import { RouteCardProps } from "./types/props_types";
 import { formatDuration, formatMiles } from "./utilities/extended_functions";

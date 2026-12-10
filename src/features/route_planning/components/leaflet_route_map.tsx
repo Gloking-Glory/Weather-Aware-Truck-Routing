@@ -11,7 +11,7 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 
-import { LeafletRouteMapProps } from "./types/props_types";
+import type { LeafletRouteMapProps } from "./types/props_types";
 import type { RouteAlternative } from "@/features/route_planning/types/route";
 import type { RiskLevel } from "@/features/route_planning/types/weather";
 
@@ -22,6 +22,8 @@ const RISK_COLORS: Record<RiskLevel, string> = {
   SEVERE: "#dc2626",
   NO_TRAVEL: "#7f1d1d",
 };
+
+const UNASSESSED_COLOR = "#64748b";
 
 function toLeafletPosition(
   coordinates: [longitude: number, latitude: number]
@@ -55,11 +57,14 @@ function createMarkerIcon(label: string, color: string): L.DivIcon {
   });
 }
 
-function FitSelectedRoute({
-  route,
-}: {
-  route: RouteAlternative;
-}) {
+function formatWeatherValue(
+  value: number | null,
+  unit: string
+): string {
+  return value === null ? "Unavailable" : `${value}${unit}`;
+}
+
+function FitSelectedRoute({ route }: { route: RouteAlternative }) {
   const map = useMap();
 
   useEffect(() => {
@@ -108,6 +113,11 @@ export default function LeafletRouteMap({
     return icons;
   }, []);
 
+  const unassessedCheckpointIcon = useMemo(
+    () => createMarkerIcon("•", UNASSESSED_COLOR),
+    []
+  );
+
   if (!selectedRoute) {
     return null;
   }
@@ -134,42 +144,99 @@ export default function LeafletRouteMap({
             {route.risk_segments.map((segment) => (
               <Polyline
                 key={segment.id}
-                positions={segment.coordinates.map(toLeafletPosition)}
+                positions={segment.geometry.coordinates.map(
+                  toLeafletPosition
+                )}
                 pathOptions={{
-                  color: RISK_COLORS[segment.risk_level],
+                  color: segment.risk_level
+                    ? RISK_COLORS[segment.risk_level]
+                    : UNASSESSED_COLOR,
                   weight: isSelected ? 7 : 4,
                   opacity: isSelected ? 0.95 : 0.3,
                 }}
               />
             ))}
 
-            {route.checkpoints.map((checkpoint) => (
-              <Marker
-                key={checkpoint.id}
-                position={[checkpoint.latitude, checkpoint.longitude]}
-                icon={checkpointIcons[checkpoint.risk_level]}
-                opacity={isSelected ? 1 : 0.45}
-              >
-                <Popup>
-                  <div>
-                    <strong>{route.name}</strong>
-                    <p>{checkpoint.name}</p>
-                    <p>Risk: {checkpoint.risk_level}</p>
-                    <p>{checkpoint.weather.description}</p>
-                    <p>
-                      Temperature: {checkpoint.weather.temperature_f}°F
-                    </p>
-                    <p>
-                      Wind: {checkpoint.weather.wind_speed_mph} mph
-                    </p>
-                    <p>
-                      Precipitation:{" "}
-                      {checkpoint.weather.precipitation_probability}%
-                    </p>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
+            {route.checkpoints.map((checkpoint) => {
+              const weather = checkpoint.weather;
+              const riskLevel = checkpoint.risk_level;
+
+              return (
+                <Marker
+                  key={checkpoint.checkpoint_index}
+                  position={[checkpoint.latitude, checkpoint.longitude]}
+                  icon={
+                    riskLevel
+                      ? checkpointIcons[riskLevel]
+                      : unassessedCheckpointIcon
+                  }
+                  opacity={isSelected ? 1 : 0.45}
+                >
+                  <Popup>
+                    <div>
+                      <strong>{route.name}</strong>
+
+                      <p>
+                        Checkpoint {checkpoint.checkpoint_index} —{" "}
+                        {checkpoint.distance_miles.toFixed(1)} miles
+                      </p>
+
+                      <p>Risk: {riskLevel ?? "Unclassified"}</p>
+
+                      <p>
+                        Assessment: {checkpoint.risk_assessment_status}
+                      </p>
+
+                      {weather ? (
+                        <>
+                          <p>
+                            Temperature:{" "}
+                            {formatWeatherValue(
+                              weather.temperature_f,
+                              "°F"
+                            )}
+                          </p>
+
+                          <p>
+                            Wind:{" "}
+                            {formatWeatherValue(
+                              weather.wind_speed_mph,
+                              " mph"
+                            )}
+                          </p>
+
+                          <p>
+                            Rainfall:{" "}
+                            {formatWeatherValue(
+                              weather.rainfall_inches,
+                              " inches"
+                            )}
+                          </p>
+
+                          <p>
+                            Snowfall:{" "}
+                            {formatWeatherValue(
+                              weather.snowfall_inches,
+                              " inches"
+                            )}
+                          </p>
+
+                          <p>
+                            Precipitation probability:{" "}
+                            {formatWeatherValue(
+                              weather.precipitation_probability_percent,
+                              "%"
+                            )}
+                          </p>
+                        </>
+                      ) : (
+                        <p>Weather data unavailable for this checkpoint.</p>
+                      )}
+                    </div>
+                  </Popup>
+                </Marker>
+              );
+            })}
           </Fragment>
         );
       })}
