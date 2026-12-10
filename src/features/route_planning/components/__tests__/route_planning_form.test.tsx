@@ -199,7 +199,32 @@ describe("RoutePlanningForm", () => {
     submitForm();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Truck load weight must be greater than zero."
+      "Truck load weight must be a positive whole number."
+    );
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("rejects a decimal truck load weight", () => {
+    render(
+      <RoutePlanningForm onSubmit={onSubmit} isSubmitting={false} />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Origin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Destination" }));
+
+    fireEvent.change(getDepartureInput(), {
+      target: { value: createFutureDateTime() },
+    });
+
+    fireEvent.change(screen.getByLabelText(/truck load weight/i), {
+      target: { value: "35000.5" },
+    });
+
+    submitForm();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Truck load weight must be a positive whole number."
     );
 
     expect(onSubmit).not.toHaveBeenCalled();

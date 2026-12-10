@@ -49,3 +49,10 @@ export interface CheckpointWeatherPanelProps {
   selectedForecastHour: number;
   onSelectForecastHour: (forecastHour: number) => void;
 }
+
+export interface RouteCardProps {
+  route: RouteAlternative;
+  isRecommended: boolean;
+  isSelected: boolean;
+  onSelect: (routeId: string) => void;
+}
