@@ -72,8 +72,12 @@ export const RoutePlanningForm = ({
 
     const parsedLoadWeight = Number(loadWeight);
 
-    if (!Number.isFinite(parsedLoadWeight) || parsedLoadWeight <= 0) {
-      setFormError("Truck load weight must be greater than zero.");
+    if (
+      !Number.isFinite(parsedLoadWeight) ||
+      !Number.isInteger(parsedLoadWeight) ||
+      parsedLoadWeight <= 0
+    ) {
+      setFormError("Truck load weight must be a positive whole number.");
       return;
     }
 
@@ -151,9 +155,9 @@ export const RoutePlanningForm = ({
             <input
               id="load-weight"
               type="number"
-              min="0.01"
-              step="any"
-              inputMode="decimal"
+              min="1"
+              step="1"
+              inputMode="numeric"
               value={loadWeight}
               onChange={(event) => setLoadWeight(event.target.value)}
               placeholder="e.g. 35000"

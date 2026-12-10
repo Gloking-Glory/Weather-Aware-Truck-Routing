@@ -1,7 +1,9 @@
 import { ForecastSelector } from "./forecast_selector";
 import { CheckpointWeatherPanelProps } from "./types/props_types";
 import { WeatherMetric } from "./weather_metric";
-import type { RiskLevel } from "@/features/route_planning/types/weather";
+import type {
+  AssessmentStatus, RiskLevel, WeatherConditions,
+} from "@/features/route_planning/types/weather";
 
 const RISK_STYLES: Record<
   RiskLevel,
@@ -29,6 +31,14 @@ const RISK_STYLES: Record<
   },
 };
 
+const ASSESSMENT_LABELS: Record<AssessmentStatus, string> = {
+  COMPLETE: "Complete assessment",
+  PARTIAL: "Partial assessment",
+  UNAVAILABLE: "Assessment unavailable",
+};
+
+const METERS_PER_MILE = 1609.344;
+
 const formatDateTime = (dateString: string): string => {
   const date = new Date(dateString);
 
@@ -40,6 +50,60 @@ const formatDateTime = (dateString: string): string => {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
+};
+
+const formatValue = (
+  value: number | null,
+  unit: string
+): string => {
+  if (value === null) {
+    return "Unavailable";
+  }
+
+  return `${value.toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+  })} ${unit}`;
+};
+
+const formatVisibility = (
+  visibilityMeters: number | null
+): string => {
+  if (visibilityMeters === null) {
+    return "Unavailable";
+  }
+
+  const visibilityMiles = visibilityMeters / METERS_PER_MILE;
+
+  return `${visibilityMiles.toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+  })} miles`;
+};
+
+const getCheckpointLabel = (
+  checkpointIndex: number,
+  distanceMiles: number
+): string => {
+  const distance = distanceMiles.toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+  });
+
+  return `Checkpoint ${checkpointIndex + 1} · ${distance} miles`;
+};
+
+const getWeatherSummary = (
+  weather: WeatherConditions | null
+): string => {
+  if (!weather) {
+    return "Weather data is unavailable for this forecast.";
+  }
+
+  const details = [
+    `Rain: ${formatValue(weather.rain_inches, "in")}`,
+    `Showers: ${formatValue(weather.showers_inches, "in")}`,
+    `Snowfall: ${formatValue(weather.snowfall_inches, "in")}`,
+  ];
+
+  return details.join(" · ");
 };
 
 export const CheckpointWeatherPanel = ({
@@ -60,17 +124,29 @@ export const CheckpointWeatherPanel = ({
     return null;
   }
 
-  const riskStyle = RISK_STYLES[selectedForecast.risk_level];
+  const riskLevel = selectedForecast.risk.overall_risk;
+
+  const riskStyle = riskLevel
+    ? RISK_STYLES[riskLevel]
+    : {
+        label: "Risk unavailable",
+        className: "bg-slate-100 text-slate-600",
+      };
+
+  const weather = selectedForecast.weather;
 
   return (
     <section
-      aria-label={`Weather details for ${checkpoint.name}`}
+      aria-label={`Weather details for checkpoint ${checkpoint.checkpoint_index + 1}`}
       className="space-y-5 rounded-xl border border-slate-200 bg-white p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">
-            {checkpoint.name}
+            {getCheckpointLabel(
+              checkpoint.checkpoint_index,
+              checkpoint.distance_miles
+            )}
           </h3>
 
           <p className="mt-1 text-sm text-slate-500">
@@ -79,11 +155,19 @@ export const CheckpointWeatherPanel = ({
           </p>
         </div>
 
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${riskStyle.className}`}
-        >
-          {riskStyle.label}
-        </span>
+        <div className="space-y-1 text-right">
+          <span
+            className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${riskStyle.className}`}
+          >
+            {riskStyle.label}
+          </span>
+
+          <p className="text-xs text-slate-500">
+            {ASSESSMENT_LABELS[
+              selectedForecast.risk.assessment_status
+            ]}
+          </p>
+        </div>
       </div>
 
       <ForecastSelector
@@ -97,27 +181,36 @@ export const CheckpointWeatherPanel = ({
           Weather conditions
         </p>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <WeatherMetric
-            label="Temperature"
-            value={`${selectedForecast.weather.temperature_f}°F`}
-          />
+        {weather ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <WeatherMetric
+              label="Temperature"
+              value={formatValue(weather.temperature_f, "°F")}
+            />
 
-          <WeatherMetric
-            label="Wind speed"
-            value={`${selectedForecast.weather.wind_speed_mph} mph`}
-          />
+            <WeatherMetric
+              label="Wind speed"
+              value={formatValue(weather.wind_speed_mph, "mph")}
+            />
 
-          <WeatherMetric
-            label="Precipitation"
-            value={`${selectedForecast.weather.precipitation_probability}%`}
-          />
+            <WeatherMetric
+              label="Precipitation probability"
+              value={formatValue(
+                weather.precipitation_probability_percent,
+                "%"
+              )}
+            />
 
-          <WeatherMetric
-            label="Visibility"
-            value={`${selectedForecast.weather.visibility_miles} miles`}
-          />
-        </div>
+            <WeatherMetric
+              label="Visibility"
+              value={formatVisibility(weather.visibility_meters)}
+            />
+          </div>
+        ) : (
+          <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+            Weather data is unavailable for this forecast.
+          </p>
+        )}
       </div>
 
       <div className="rounded-lg bg-slate-50 p-4">
@@ -126,8 +219,14 @@ export const CheckpointWeatherPanel = ({
         </p>
 
         <p className="mt-1 text-sm text-slate-600">
-          {selectedForecast.weather.description}
+          {getWeatherSummary(weather)}
         </p>
+
+        {weather && (
+          <p className="mt-2 text-xs text-slate-500">
+            Weather observation: {formatDateTime(weather.sample_time)}
+          </p>
+        )}
       </div>
     </section>
   );

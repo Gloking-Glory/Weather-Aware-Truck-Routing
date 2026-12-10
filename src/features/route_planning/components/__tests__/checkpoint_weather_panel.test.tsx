@@ -1,4 +1,3 @@
-
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { CheckpointWeatherPanel } from "../checkpoint_weather_panel";
@@ -7,63 +6,80 @@ import type {
   CheckpointForecast,
   RiskLevel,
   RouteCheckpoint,
+  AssessmentStatus,
+  WeatherConditions,
 } from "@/features/route_planning/types/weather";
+
+const createWeather = (
+  temperature: number,
+  rain = 0,
+  wind = 12
+): WeatherConditions => ({
+  sample_time: "2026-12-11T09:00:00.000Z",
+  temperature_f: temperature,
+  wind_speed_mph: wind,
+  rain_inches: rain,
+  showers_inches: 0,
+  rainfall_inches: rain,
+  snowfall_inches: 0,
+  precipitation_probability_percent: rain > 0 ? 60 : 20,
+  visibility_meters: 16093.44,
+  weather_code: 0,
+});
 
 const createForecast = (
   overrides: Partial<CheckpointForecast> = {}
 ): CheckpointForecast => ({
   forecast_hour: 0,
   estimated_time: "invalid-date",
-  risk_level: "LOW",
-  weather: {
-    temperature_f: 75,
-    wind_speed_mph: 12,
-    precipitation_probability: 20,
-    visibility_miles: 10,
-    description: "Clear skies",
+  sample_time: "2026-12-11T09:00:00.000Z",
+  risk: {
+    wind_risk: "LOW",
+    rain_risk: "LOW",
+    snow_risk: "LOW",
+    overall_risk: "LOW",
+    assessment_status: "COMPLETE",
   },
+  weather: createWeather(75),
   ...overrides,
 });
 
 const mockCheckpoint: RouteCheckpoint = {
-  id: "checkpoint-1",
-  name: "Ibadan Checkpoint",
+  checkpoint_index: 1,
+  distance_miles: 10,
   latitude: 7.3775,
   longitude: 3.947,
-  eta: "2026-12-09T10:00:00Z",
+  estimated_arrival_time: "2026-12-09T10:00:00Z",
+  forecast_status: "COMPLETE",
+  available_forecast_hours: 3,
+  missing_forecast_hours: [],
+  weather_sample_time: "2026-12-11T09:00:00.000Z",
   risk_level: "LOW",
-  weather: {
-    temperature_f: 75,
-    wind_speed_mph: 12,
-    precipitation_probability: 20,
-    visibility_miles: 10,
-    description: "Clear skies",
-  },
+  risk_assessment_status: "COMPLETE",
+  weather: createWeather(75),
   forecasts: [
     createForecast(),
     createForecast({
       forecast_hour: 24,
-      estimated_time: "invalid-date",
-      risk_level: "MODERATE",
-      weather: {
-        temperature_f: 82,
-        wind_speed_mph: 18,
-        precipitation_probability: 60,
-        visibility_miles: 7,
-        description: "Light rain expected",
+      risk: {
+        wind_risk: "LOW",
+        rain_risk: "MODERATE",
+        snow_risk: "LOW",
+        overall_risk: "MODERATE",
+        assessment_status: "COMPLETE",
       },
+      weather: createWeather(82, 0.1, 18),
     }),
     createForecast({
       forecast_hour: 48,
-      estimated_time: "invalid-date",
-      risk_level: "HIGH",
-      weather: {
-        temperature_f: 85,
-        wind_speed_mph: 25,
-        precipitation_probability: 80,
-        visibility_miles: 4,
-        description: "Heavy rainfall expected",
+      risk: {
+        wind_risk: "HIGH",
+        rain_risk: "HIGH",
+        snow_risk: "LOW",
+        overall_risk: "HIGH",
+        assessment_status: "COMPLETE",
       },
+      weather: createWeather(85, 0.3, 25),
     }),
   ],
 };
@@ -75,7 +91,7 @@ describe("CheckpointWeatherPanel", () => {
     jest.clearAllMocks();
   });
 
-  it("renders the checkpoint name and weather details", () => {
+  it("renders the checkpoint identity and weather details", () => {
     render(
       <CheckpointWeatherPanel
         checkpoint={mockCheckpoint}
@@ -86,25 +102,23 @@ describe("CheckpointWeatherPanel", () => {
 
     expect(
       screen.getByRole("region", {
-        name: "Weather details for Ibadan Checkpoint",
+        name: /Weather details for Checkpoint 2/i,
       })
     ).toBeInTheDocument();
 
     expect(screen.getByText("Weather conditions")).toBeInTheDocument();
 
     expect(screen.getByText("Temperature")).toBeInTheDocument();
-    expect(screen.getByText("75°F")).toBeInTheDocument();
+    expect(screen.getByText("75 °F")).toBeInTheDocument();
 
     expect(screen.getByText("Wind speed")).toBeInTheDocument();
     expect(screen.getByText("12 mph")).toBeInTheDocument();
 
-    expect(screen.getByText("Precipitation")).toBeInTheDocument();
-    expect(screen.getByText("20%")).toBeInTheDocument();
+    expect(screen.getByText("Precipitation probability")).toBeInTheDocument();
+    expect(screen.getByText("20 %")).toBeInTheDocument();
 
     expect(screen.getByText("Visibility")).toBeInTheDocument();
     expect(screen.getByText("10 miles")).toBeInTheDocument();
-
-    expect(screen.getByText("Clear skies")).toBeInTheDocument();
   });
 
   it("displays the selected forecast's weather conditions", () => {
@@ -116,14 +130,9 @@ describe("CheckpointWeatherPanel", () => {
       />
     );
 
-    expect(screen.getByText("82°F")).toBeInTheDocument();
+    expect(screen.getByText("82 °F")).toBeInTheDocument();
     expect(screen.getByText("18 mph")).toBeInTheDocument();
-    expect(screen.getByText("60%")).toBeInTheDocument();
-    expect(screen.getByText("7 miles")).toBeInTheDocument();
-
-    expect(
-      screen.getByText("Light rain expected")
-    ).toBeInTheDocument();
+    expect(screen.getByText("60 %")).toBeInTheDocument();
 
     expect(screen.getByText("Moderate Risk")).toBeInTheDocument();
   });
@@ -177,9 +186,7 @@ describe("CheckpointWeatherPanel", () => {
       />
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "+24 hours" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "+24 hours" }));
 
     expect(onSelectForecastHour).toHaveBeenCalledTimes(1);
     expect(onSelectForecastHour).toHaveBeenCalledWith(24);
@@ -194,8 +201,7 @@ describe("CheckpointWeatherPanel", () => {
       />
     );
 
-    expect(screen.getByText("75°F")).toBeInTheDocument();
-    expect(screen.getByText("Clear skies")).toBeInTheDocument();
+    expect(screen.getByText("75 °F")).toBeInTheDocument();
 
     expect(
       screen.getByRole("button", { name: "Arrival" })
@@ -218,7 +224,15 @@ describe("CheckpointWeatherPanel", () => {
       const checkpoint: RouteCheckpoint = {
         ...mockCheckpoint,
         forecasts: [
-          createForecast({ risk_level: risk }),
+          createForecast({
+            risk: {
+              wind_risk: risk,
+              rain_risk: risk,
+              snow_risk: risk,
+              overall_risk: risk,
+              assessment_status: "COMPLETE" as AssessmentStatus,
+            },
+          }),
         ],
       };
 

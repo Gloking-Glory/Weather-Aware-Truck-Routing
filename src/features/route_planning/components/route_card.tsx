@@ -1,12 +1,6 @@
-import type { RouteAlternative } from "@/features/route_planning/types/route";
 import type { RiskLevel } from "@/features/route_planning/types/weather";
-
-interface RouteCardProps {
-  route: RouteAlternative;
-  isRecommended: boolean;
-  isSelected: boolean;
-  onSelect: (routeId: string) => void;
-}
+import { RouteCardProps } from "./types/props_types";
+import { formatDuration, formatMiles } from "./utilities/extended_functions";
 
 const RISK_STYLES: Record<RiskLevel, string> = {
   LOW: "bg-emerald-50 text-emerald-700",
@@ -16,28 +10,20 @@ const RISK_STYLES: Record<RiskLevel, string> = {
   NO_TRAVEL: "bg-red-100 text-red-800",
 };
 
-const formatDuration = (minutes: number): string => {
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-
-  if (hours === 0) return `${remainingMinutes} min`;
-  if (remainingMinutes === 0) return `${hours} hr`;
-
-  return `${hours} hr ${remainingMinutes} min`;
-};
-
 export function RouteCard({
   route,
   isRecommended,
   isSelected,
   onSelect,
 }: RouteCardProps) {
-  const riskEntries: { level: RiskLevel; count: number }[] = [
-    { level: "LOW", count: route.risk_summary.low },
-    { level: "MODERATE", count: route.risk_summary.moderate },
-    { level: "HIGH", count: route.risk_summary.high },
-    { level: "SEVERE", count: route.risk_summary.severe },
-    { level: "NO_TRAVEL", count: route.risk_summary.no_travel },
+  const riskSummary = route.risk_summary_miles;
+
+  const riskEntries: { level: RiskLevel; miles: number }[] = [
+    { level: "LOW", miles: riskSummary.low_miles },
+    { level: "MODERATE", miles: riskSummary.moderate_miles },
+    { level: "HIGH", miles: riskSummary.high_miles },
+    { level: "SEVERE", miles: riskSummary.severe_miles },
+    { level: "NO_TRAVEL", miles: riskSummary.no_travel_miles },
   ];
 
   return (
@@ -97,19 +83,45 @@ export function RouteCard({
         </p>
 
         <div className="flex flex-wrap gap-2">
-          {riskEntries.map(({ level, count }) => {
-            if (count === 0) return null;
+          {riskEntries.map(({ level, miles }) => {
+            if (miles <= 0) return null;
 
             return (
               <span
                 key={level}
                 className={`rounded-full px-2.5 py-1 text-xs font-medium ${RISK_STYLES[level]}`}
               >
-                {level.replace("_", " ")}: {count}
+                {level.replace("_", " ")}: {formatMiles(miles)}
               </span>
             );
           })}
+
+          {riskSummary.partially_assessed_miles > 0 && (
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+              Partially assessed:{" "}
+              {formatMiles(riskSummary.partially_assessed_miles)}
+            </span>
+          )}
+
+          {riskSummary.unavailable_miles > 0 && (
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+              Unavailable: {formatMiles(riskSummary.unavailable_miles)}
+            </span>
+          )}
+
+          {riskSummary.assessment_status === "UNAVAILABLE" && (
+            <span className="text-xs text-muted">
+              Risk assessment unavailable
+            </span>
+          )}
         </div>
+
+        {riskSummary.average_risk_score !== null && (
+          <p className="mt-2 text-xs text-muted">
+            Average risk score:{" "}
+            {riskSummary.average_risk_score.toFixed(2)}
+          </p>
+        )}
       </div>
 
       <div className="mt-3 flex justify-between text-xs text-muted">

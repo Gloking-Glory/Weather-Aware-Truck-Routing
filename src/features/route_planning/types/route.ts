@@ -7,6 +7,17 @@ import type {
 
 export type SamplingIntervalMiles = 10 | 25 | 50;
 
+export type AnalysisStatus =
+  | "RECOMMENDED"
+  | "NO_SAFE_ROUTE"
+  | "INSUFFICIENT_DATA";
+
+export type WeatherProviderStatus =
+  | "AVAILABLE"
+  | "REQUEST_FAILED"
+  | "RESPONSE_FAILED"
+  | "INVALID_DATA";
+
 export interface RouteAnalysisRequest {
   origin: LocationSelection;
   destination: LocationSelection;
@@ -15,11 +26,10 @@ export interface RouteAnalysisRequest {
   sampling_interval_miles: SamplingIntervalMiles;
 }
 
-/**
- * GeoJSON LineString coordinates.
- * GeoJSON uses [longitude, latitude] ordering.
- */
-export type GeoJSONPosition = [longitude: number, latitude: number];
+export type GeoJSONPosition = [
+  longitude: number,
+  latitude: number
+];
 
 export interface RouteGeometry {
   type: "LineString";
@@ -32,12 +42,14 @@ export interface RouteAlternative {
   distance_miles: number;
   duration_minutes: number;
   geometry: RouteGeometry;
-  risk_summary: RiskSummary;
+  risk_summary_miles: RiskSummary;
   risk_segments: RouteRiskSegment[];
   checkpoints: RouteCheckpoint[];
 }
 
 export interface RouteAnalysisResponse {
-  recommended_route_id: string;
+  analysis_status: AnalysisStatus;
+  recommended_route_id: string | null;
+  weather_provider_status: WeatherProviderStatus;
   routes: RouteAlternative[];
 }

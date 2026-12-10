@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { RouteList } from "../route_list";
 
-import type { RouteAlternative, RouteAnalysisResponse } from "@/features/route_planning/types/route";
+import type { RouteAlternative, RouteAnalysisResponse, } from "@/features/route_planning/types/route";
 
 const createRoute = (
   overrides: Partial<RouteAlternative> = {}
@@ -18,12 +18,16 @@ const createRoute = (
       [3.5, 7.8],
     ],
   },
-  risk_summary: {
-    low: 5,
-    moderate: 2,
-    high: 1,
-    severe: 0,
-    no_travel: 0,
+  risk_summary_miles: {
+    low_miles: 5,
+    moderate_miles: 2,
+    high_miles: 1,
+    severe_miles: 0,
+    no_travel_miles: 0,
+    partially_assessed_miles: 0,
+    unavailable_miles: 0,
+    average_risk_score: 1.5,
+    assessment_status: "COMPLETE",
   },
   risk_segments: [],
   checkpoints: [],
@@ -31,7 +35,9 @@ const createRoute = (
 });
 
 const mockAnalysis: RouteAnalysisResponse = {
+  analysis_status: "RECOMMENDED",
   recommended_route_id: "route-2",
+  weather_provider_status: "AVAILABLE",
   routes: [
     createRoute(),
     createRoute({
@@ -176,7 +182,9 @@ describe("RouteList", () => {
 
   it("renders an empty route list when no routes are returned", () => {
     const emptyAnalysis: RouteAnalysisResponse = {
-      recommended_route_id: "",
+      analysis_status: "INSUFFICIENT_DATA",
+      recommended_route_id: null,
+      weather_provider_status: "AVAILABLE",
       routes: [],
     };
 
