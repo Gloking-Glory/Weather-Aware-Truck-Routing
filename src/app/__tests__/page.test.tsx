@@ -385,7 +385,10 @@ describe("Home page integration", () => {
 
     expect(screen.getByText("46 °F")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "+24 hours" }));
+    fireEvent.change(
+      screen.getByRole("slider", { name: "Forecast hour" }),
+      { target: { value: "24" } }
+    );
 
     expect(screen.getByText("41 °F")).toBeInTheDocument();
 

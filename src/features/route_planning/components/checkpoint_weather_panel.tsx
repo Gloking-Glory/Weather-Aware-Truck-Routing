@@ -214,10 +214,9 @@ export const CheckpointWeatherPanel = ({
           {getWeatherSummary(weather)}
         </p>
 
-        {selectedForecast && (
+        {weather && (
           <p className="mt-2 text-xs text-slate-500">
-            Weather sample time:{" "}
-            {formatDateTime(selectedForecast.sample_time)}
+            Weather sample time: {formatDateTime(weather.sample_time)}
           </p>
         )}
       </div>
