@@ -6,7 +6,15 @@ import Home from "../page";
 import { routeService } from "@/features/route_planning/services/route_service_instance";
 
 import type { LocationSelection } from "@/features/route_planning/types/location";
-import type { RouteAnalysisResponse, RouteAlternative } from "@/features/route_planning/types/route";
+import type {
+  RouteAnalysisResponse,
+  RouteAlternative,
+} from "@/features/route_planning/types/route";
+import type {
+  AssessmentStatus,
+  RiskLevel,
+  WeatherConditions,
+} from "@/features/route_planning/types/weather";
 
 jest.mock("@/features/route_planning/components/route_map", () => ({
   __esModule: true,
@@ -74,42 +82,50 @@ jest.mock(
 
 const mockAnalyzeRoute = jest.mocked(routeService.analyzeRoute);
 
-const origin: LocationSelection = {
-  name: "Ibadan",
-  latitude: 7.3775,
-  longitude: 3.947,
-};
+const createWeather = (temperature: number, rain = 0): WeatherConditions => ({
+  sample_time: "2026-12-11T10:00:00.000Z",
+  temperature_f: temperature,
+  wind_speed_mph: 10,
+  rain_inches: rain,
+  showers_inches: 0,
+  rainfall_inches: rain,
+  snowfall_inches: 0,
+  precipitation_probability_percent: rain > 0 ? 60 : 20,
+  visibility_meters: 16093.44,
+  weather_code: 0,
+});
 
-const destination: LocationSelection = {
-  name: "Lagos",
-  latitude: 6.5244,
-  longitude: 3.3792,
-};
-
-const createFutureDateTime = (): string => {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-
-  const pad = (value: number): string => String(value).padStart(2, "0");
-
-  return [
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    `${pad(date.getHours())}:${pad(date.getMinutes())}`,
-  ].join("T");
-};
+const createForecast = (
+  forecastHour: number,
+  temperature: number,
+  riskLevel: RiskLevel,
+  rain = 0
+) => ({
+  forecast_hour: forecastHour,
+  estimated_time: new Date(
+    Date.UTC(2026, 11, 11 + forecastHour / 24, 10)
+  ).toISOString(),
+  sample_time: "2026-12-11T09:00:00.000Z",
+  weather: createWeather(temperature, rain),
+  risk: {
+    wind_risk: "LOW" as RiskLevel,
+    rain_risk: riskLevel,
+    snow_risk: "LOW" as RiskLevel,
+    overall_risk: riskLevel,
+    assessment_status: "COMPLETE" as AssessmentStatus,
+  },
+});
 
 const createRoute = (
   id: string,
   name: string,
   temperature: number
 ): RouteAlternative => {
-  const weather = {
-    temperature_f: temperature,
-    wind_speed_mph: 10,
-    precipitation_probability: 20,
-    visibility_miles: 10,
-    description: "Clear skies",
-  };
+  const forecasts = [
+    createForecast(0, temperature, "LOW"),
+    createForecast(24, temperature - 5, "MODERATE", 0.1),
+    createForecast(48, temperature - 10, "HIGH", 0.3),
+  ];
 
   return {
     id,
@@ -124,76 +140,85 @@ const createRoute = (
         [3.3792, 6.5244],
       ],
     },
-    risk_summary: {
-      low: 4,
-      moderate: 2,
-      high: 0,
-      severe: 0,
-      no_travel: 0,
+    risk_summary_miles: {
+      low_miles: 4,
+      moderate_miles: 2,
+      high_miles: 0,
+      severe_miles: 0,
+      no_travel_miles: 0,
+      partially_assessed_miles: 0,
+      unavailable_miles: 0,
+      average_risk_score: 1,
+      assessment_status: "COMPLETE",
     },
     risk_segments: [
       {
         id: `${id}-segment-1`,
-        coordinates: [
-          [3.947, 7.3775],
-          [3.7, 7.1],
-        ],
+        start_checkpoint_index: 0,
+        end_checkpoint_index: 1,
+        start_distance_miles: 0,
+        end_distance_miles: 10,
+        distance_miles: 10,
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [3.947, 7.3775],
+            [3.7, 7.1],
+          ],
+        },
         risk_level: "LOW",
+        assessment_status: "COMPLETE",
+        forecasts: forecasts.map((forecast) => ({
+          forecast_hour: forecast.forecast_hour,
+          estimated_time: forecast.estimated_time,
+          sample_time: forecast.sample_time,
+          risk_level: forecast.risk.overall_risk,
+          assessment_status: "COMPLETE" as AssessmentStatus,
+        })),
       },
     ],
     checkpoints: [
       {
-        id: `${id}-checkpoint-1`,
-        name: `${name} Checkpoint`,
+        checkpoint_index: 1,
+        distance_miles: 10,
         latitude: 7.1,
         longitude: 3.7,
-        eta: "2026-12-09T10:00:00.000Z",
+        estimated_arrival_time: "2026-12-11T10:00:00.000Z",
+        forecast_status: "COMPLETE",
+        available_forecast_hours: 3,
+        missing_forecast_hours: [],
+        weather_sample_time: "2026-12-11T09:00:00.000Z",
         risk_level: "LOW",
-        weather,
-        forecasts: [
-          {
-            forecast_hour: 0,
-            estimated_time: "2026-12-09T10:00:00.000Z",
-            risk_level: "LOW",
-            weather: {
-              ...weather,
-              description: "Clear skies",
-            },
-          },
-          {
-            forecast_hour: 24,
-            estimated_time: "2026-12-10T10:00:00.000Z",
-            risk_level: "MODERATE",
-            weather: {
-              ...weather,
-              temperature_f: temperature - 5,
-              description: "Light rain",
-            },
-          },
-          {
-            forecast_hour: 48,
-            estimated_time: "2026-12-11T10:00:00.000Z",
-            risk_level: "HIGH",
-            weather: {
-              ...weather,
-              temperature_f: temperature - 10,
-              description: "Heavy rain",
-            },
-          },
-        ],
+        risk_assessment_status: "COMPLETE",
+        weather: createWeather(temperature),
+        forecasts,
       },
     ],
   };
 };
 
 const createAnalysisResponse = (): RouteAnalysisResponse => ({
+  analysis_status: "RECOMMENDED",
   recommended_route_id: "route-2",
+  weather_provider_status: "AVAILABLE",
   routes: [
     createRoute("route-1", "Fastest Route", 48),
     createRoute("route-2", "Weather-Safe Route", 46),
     createRoute("route-3", "Alternative Route", 40),
   ],
 });
+
+const createFutureDateTime = (): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+
+  const pad = (value: number): string => String(value).padStart(2, "0");
+
+  return [
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  ].join("T");
+};
 
 const submitValidForm = (): void => {
   fireEvent.click(screen.getByRole("button", { name: "Select Origin" }));
@@ -358,13 +383,11 @@ describe("Home page integration", () => {
 
     await screen.findByTestId("route-map");
 
-    expect(screen.getByText("46°F")).toBeInTheDocument();
-    expect(screen.getByText("Clear skies")).toBeInTheDocument();
+    expect(screen.getByText("46 °F")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "+24 hours" }));
 
-    expect(screen.getByText("41°F")).toBeInTheDocument();
-    expect(screen.getByText("Light rain")).toBeInTheDocument();
+    expect(screen.getByText("41 °F")).toBeInTheDocument();
 
     expect(mockAnalyzeRoute).toHaveBeenCalledTimes(1);
   });
