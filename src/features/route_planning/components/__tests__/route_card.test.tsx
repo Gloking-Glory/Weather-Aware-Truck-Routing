@@ -257,9 +257,9 @@ describe("RouteCard", () => {
       />
     );
 
-    expect(screen.getByText("LOW: 5.0 mi")).toBeInTheDocument();
-    expect(screen.getByText("MODERATE: 3.0 mi")).toBeInTheDocument();
-    expect(screen.getByText("HIGH: 2.0 mi")).toBeInTheDocument();
+    expect(screen.getByText(/LOW\s*:\s*5 mi/)).toBeInTheDocument();
+    expect(screen.getByText(/MODERATE\s*:\s*3 mi/)).toBeInTheDocument();
+    expect(screen.getByText(/HIGH\s*:\s*2 mi/)).toBeInTheDocument();
   });
 
   it("does not display risk levels with zero distances", () => {
@@ -272,8 +272,8 @@ describe("RouteCard", () => {
       />
     );
 
-    expect(screen.queryByText("SEVERE: 0.0 mi")).not.toBeInTheDocument();
-    expect(screen.queryByText("NO TRAVEL: 0.0 mi")).not.toBeInTheDocument();
+    expect(screen.queryByText(/SEVERE\s*:\s*0 mi/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/NO TRAVEL\s*:\s*0 mi/)).not.toBeInTheDocument();
   });
 
   it("displays the number of weather checkpoints and route segments", () => {

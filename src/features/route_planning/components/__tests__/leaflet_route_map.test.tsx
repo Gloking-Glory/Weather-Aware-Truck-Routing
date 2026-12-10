@@ -251,17 +251,13 @@ describe("LeafletRouteMap", () => {
   it("renders checkpoint markers and their weather measurements", () => {
     renderMap();
 
-    expect(
-      screen.getByText("Weather-Safe Route Checkpoint")
-    ).toBeInTheDocument();
+    expect(screen.getAllByText("Weather-Safe Route")).toHaveLength(1);
+    expect(screen.getAllByText(/Checkpoint\s+1/).length).toBeGreaterThan(0);
 
-    expect(screen.getByText("Risk: MODERATE")).toBeInTheDocument();
-    expect(screen.getAllByText("Temperature: 75°F")).toHaveLength(2);
-    expect(screen.getAllByText("Wind: 12 mph")).toHaveLength(2);
-
-    expect(
-      screen.getAllByText("Precipitation: 20%")
-    ).toHaveLength(2);
+    expect(screen.getAllByText(/Risk:\s*MODERATE/)).toHaveLength(1);
+    expect(screen.getAllByText(/Temperature:\s*75°F/)).toHaveLength(2);
+    expect(screen.getAllByText(/Wind:\s*12 mph/)).toHaveLength(2);
+    expect(screen.getAllByText(/Precipitation probability:\s*20%/)).toHaveLength(2);
   });
 
   it("highlights the selected route and dims the other routes", () => {

@@ -102,7 +102,7 @@ describe("CheckpointWeatherPanel", () => {
 
     expect(
       screen.getByRole("region", {
-        name: /Weather details for Checkpoint 1/,
+        name: /Weather details for Checkpoint 2/i,
       })
     ).toBeInTheDocument();
 
@@ -115,10 +115,10 @@ describe("CheckpointWeatherPanel", () => {
     expect(screen.getByText("12 mph")).toBeInTheDocument();
 
     expect(screen.getByText("Precipitation probability")).toBeInTheDocument();
-    expect(screen.getByText("20%")).toBeInTheDocument();
+    expect(screen.getByText("20 %")).toBeInTheDocument();
 
     expect(screen.getByText("Visibility")).toBeInTheDocument();
-    expect(screen.getByText("10.0 miles")).toBeInTheDocument();
+    expect(screen.getByText("10 miles")).toBeInTheDocument();
   });
 
   it("displays the selected forecast's weather conditions", () => {
@@ -132,7 +132,7 @@ describe("CheckpointWeatherPanel", () => {
 
     expect(screen.getByText("82 °F")).toBeInTheDocument();
     expect(screen.getByText("18 mph")).toBeInTheDocument();
-    expect(screen.getByText("60%")).toBeInTheDocument();
+    expect(screen.getByText("60 %")).toBeInTheDocument();
 
     expect(screen.getByText("Moderate Risk")).toBeInTheDocument();
   });

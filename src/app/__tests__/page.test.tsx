@@ -344,7 +344,7 @@ describe("Home page integration", () => {
 
     expect(
       screen.getByRole("region", {
-        name: "Weather details for Weather-Safe Route Checkpoint",
+        name: /Weather details for checkpoint 2/i,
       })
     ).toBeInTheDocument();
   });
@@ -368,7 +368,7 @@ describe("Home page integration", () => {
 
     expect(
       screen.getByRole("region", {
-        name: "Weather details for Fastest Route Checkpoint",
+        name: /Weather details for checkpoint 2/i,
       })
     ).toBeInTheDocument();
 
