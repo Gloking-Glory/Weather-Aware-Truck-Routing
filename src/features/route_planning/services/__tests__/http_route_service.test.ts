@@ -179,6 +179,26 @@ describe("HttpRouteService", () => {
     );
   });
 
+  it("rejects a response containing an invalid route structure", async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        ...responseData,
+        routes: [
+          {
+            id: "route-1",
+            name: "Route 1",
+          },
+        ],
+      })
+    );
+
+    await expect(
+      service.analyzeRoute(request)
+    ).rejects.toThrow(
+      "The route analysis service returned an invalid response."
+    );
+  });
+
   it("throws a connection error when fetch fails", async () => {
     fetchMock.mockRejectedValue(new Error("Network failure"));
 
