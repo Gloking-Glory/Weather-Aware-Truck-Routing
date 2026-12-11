@@ -34,8 +34,10 @@ export const getMinimumDepartureDateTime = (): string => {
 };
 
 export const formatDuration = (minutes: number): string => {
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
+  const totalMinutes = Math.round(minutes);
+
+  const hours = Math.floor(totalMinutes / 60);
+  const remainingMinutes = totalMinutes % 60;
 
   if (hours === 0) return `${remainingMinutes} min`;
   if (remainingMinutes === 0) return `${hours} hr`;

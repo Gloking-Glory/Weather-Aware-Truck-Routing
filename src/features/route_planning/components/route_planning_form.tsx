@@ -11,12 +11,14 @@ import type { RouteAnalysisRequest, SamplingIntervalMiles } from "@/features/rou
 import { RoutePlanningFormProps } from "./types/props_types";
 import { getMinimumDepartureDateTime, isSamplingInterval } from "./utilities/extended_functions";
 
+
 export const RoutePlanningForm = ({
   onSubmit, isSubmitting
 }: RoutePlanningFormProps) => {
   const [origin, setOrigin] = useState<LocationSelection | null>(null);
   const [destination, setDestination] = useState<LocationSelection | null>(null);
 
+  const MAX_DEPARTURE_DATE_TIME = "2030-12-31T23:59";
   const [minDateTime, setMinDateTime] = useState<string>('');
 
   useEffect(() => {
@@ -67,6 +69,16 @@ export const RoutePlanningForm = ({
 
     if (parsedDepartureTime.getTime() <= Date.now()) {
       setFormError("Departure date and time must be in the future.");
+      return;
+    }
+
+    if (
+      parsedDepartureTime.getTime() >
+      new Date(MAX_DEPARTURE_DATE_TIME).getTime()
+    ) {
+      setFormError(
+        "Departure date and time cannot be later than December 31, 2030."
+      );
       return;
     }
 
@@ -134,6 +146,7 @@ export const RoutePlanningForm = ({
             type="datetime-local"
             value={departureTime}
             min={minDateTime}
+            max={MAX_DEPARTURE_DATE_TIME}
             onChange={(event) => setDepartureTime(event.target.value)}
             required
             className="w-full rounded-lg border border-border bg-white px-3 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
