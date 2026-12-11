@@ -1,48 +1,45 @@
-import { ForecastSelectorProps } from "./types/props_types";
+import type { ForecastSelectorProps } from "./types/props_types";
 
-function formatForecastLabel(hours: number): string {
-  if (hours === 0) {
-    return "Arrival";
-  }
-
-  return `+${hours} hours`;
-}
+const FORECAST_MARKS = [0, 6, 12, 24, 36, 48];
 
 export function ForecastSelector({
-  forecastHours,
   selectedForecastHour,
   onSelect,
 }: ForecastSelectorProps) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="space-y-3">
       <legend className="text-sm font-medium text-foreground">
         Forecast period
       </legend>
 
-      <div
-        role="group"
-        aria-label="Select forecast period"
-        className="flex flex-wrap gap-2"
-      >
-        {forecastHours.map((hours) => {
-          const isSelected = hours === selectedForecastHour;
+      <div className="flex items-center justify-between">
+        <label htmlFor="forecast-hour" className="text-sm text-muted">
+          Selected forecast
+        </label>
 
-          return (
-            <button
-              key={hours}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelect(hours)}
-              className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
-                isSelected
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {formatForecastLabel(hours)}
-            </button>
-          );
-        })}
+        <span className="text-sm font-semibold text-foreground">
+          {selectedForecastHour === 0
+            ? "Arrival"
+            : `+${selectedForecastHour} hours`}
+        </span>
+      </div>
+
+      <input
+        id="forecast-hour"
+        type="range"
+        min={0}
+        max={48}
+        step={1}
+        value={selectedForecastHour}
+        onChange={(event) => onSelect(Number(event.target.value))}
+        aria-label="Forecast hour"
+        className="w-full cursor-pointer accent-blue-600"
+      />
+
+      <div className="flex justify-between text-xs text-muted">
+        {FORECAST_MARKS.map((hour) => (
+          <span key={hour}>{hour}</span>
+        ))}
       </div>
     </fieldset>
   );

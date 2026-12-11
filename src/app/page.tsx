@@ -13,6 +13,7 @@ import { CheckpointWeatherPanel } from "@/features/route_planning/components/che
 export default function Home() {
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] = useState<RouteAnalysisRequest | null>(null);
+  const [selectedCheckpointIndex, setSelectedCheckpointIndex] = useState<number | null>(null);
   const [selectedForecastHour, setSelectedForecastHour] = useState<number>(0);
 
   const routeAnalysis = useRouteAnalysis();
@@ -21,18 +22,43 @@ export default function Home() {
     (route) => route.id === selectedRouteId
   );
 
-  const selectedCheckpoint = selectedRoute?.checkpoints[0];
+  const selectedCheckpoint =
+    selectedRoute?.checkpoints.find(
+      (checkpoint) =>
+        checkpoint.checkpoint_index === selectedCheckpointIndex
+    ) ?? selectedRoute?.checkpoints[0];
 
   const handleRouteSubmit = (request: RouteAnalysisRequest): void => {
     setSelectedRouteId(null);
+    setSelectedCheckpointIndex(null);
     setSelectedForecastHour(0);
     setSubmittedRequest(request);
 
     routeAnalysis.mutate(request, {
       onSuccess: (data) => {
         setSelectedRouteId(data.recommended_route_id);
+
+        const recommendedRoute = data.routes.find(
+          (route) => route.id === data.recommended_route_id
+        );
+
+        setSelectedCheckpointIndex(
+          recommendedRoute?.checkpoints[0]?.checkpoint_index ?? null
+        );
       },
     });
+  };
+
+  const handleRouteSelect = (routeId: string): void => {
+    setSelectedRouteId(routeId);
+
+    const route = routeAnalysis.data?.routes.find(
+      (item) => item.id === routeId
+    );
+
+    setSelectedCheckpointIndex(
+      route?.checkpoints[0]?.checkpoint_index ?? null
+    );
   };
 
   return (
@@ -150,13 +176,15 @@ export default function Home() {
                       selectedRouteId={selectedRouteId}
                       origin={submittedRequest.origin}
                       destination={submittedRequest.destination}
+                      selectedCheckpointIndex={selectedCheckpointIndex}
+                      onSelectCheckpoint={setSelectedCheckpointIndex}
                     />
                   </section>
 
                   <RouteList
                     analysis={routeAnalysis.data}
                     selectedRouteId={selectedRouteId}
-                    onSelectRoute={setSelectedRouteId}
+                    onSelectRoute={handleRouteSelect}
                   />
                 </div>
               )}

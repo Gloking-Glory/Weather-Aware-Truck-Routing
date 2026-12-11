@@ -6,10 +6,7 @@ import Home from "../page";
 import { routeService } from "@/features/route_planning/services/route_service_instance";
 
 import type { LocationSelection } from "@/features/route_planning/types/location";
-import type {
-  RouteAnalysisResponse,
-  RouteAlternative,
-} from "@/features/route_planning/types/route";
+import type { RouteAnalysisResponse, RouteAlternative, } from "@/features/route_planning/types/route";
 import type {
   AssessmentStatus,
   RiskLevel,
@@ -21,20 +18,30 @@ jest.mock("@/features/route_planning/components/route_map", () => ({
   default: ({
     routes,
     selectedRouteId,
+    selectedCheckpointIndex,
+    onSelectCheckpoint,
   }: {
     routes: RouteAlternative[];
     selectedRouteId: string;
+    selectedCheckpointIndex: number | null;
+    onSelectCheckpoint: (checkpointIndex: number) => void;
   }) => (
     <div
       data-testid="route-map"
       data-routes-count={routes.length}
       data-selected-route-id={selectedRouteId}
-    />
+      data-selected-checkpoint-index={selectedCheckpointIndex}
+    >
+      <button
+        type="button"
+        onClick={() => onSelectCheckpoint(2)}
+      >
+        Select checkpoint 3
+      </button>
+    </div>
   ),
 }));
 
-// Keep the actual RoutePlanningForm, but replace geocoding
-// with simple buttons that provide valid location selections.
 jest.mock(
   "@/features/route_planning/components/location_autocomplete",
   () => ({
@@ -192,6 +199,25 @@ const createRoute = (
         risk_assessment_status: "COMPLETE",
         weather: createWeather(temperature),
         forecasts,
+      },
+      {
+        checkpoint_index: 2,
+        distance_miles: 20,
+        latitude: 7.0,
+        longitude: 3.6,
+        estimated_arrival_time: "2026-12-11T11:00:00.000Z",
+        forecast_status: "COMPLETE",
+        available_forecast_hours: 3,
+        missing_forecast_hours: [],
+        weather_sample_time: "2026-12-11T10:00:00.000Z",
+        risk_level: "LOW",
+        risk_assessment_status: "COMPLETE",
+        weather: createWeather(temperature - 1),
+        forecasts: [
+          createForecast(0, temperature - 1, "LOW"),
+          createForecast(24, temperature - 6, "MODERATE", 0.1),
+          createForecast(48, temperature - 11, "HIGH", 0.3),
+        ],
       },
     ],
   };
@@ -385,7 +411,10 @@ describe("Home page integration", () => {
 
     expect(screen.getByText("46 °F")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "+24 hours" }));
+    fireEvent.change(
+      screen.getByRole("slider", { name: "Forecast hour" }),
+      { target: { value: "24" } }
+    );
 
     expect(screen.getByText("41 °F")).toBeInTheDocument();
 
@@ -444,5 +473,30 @@ describe("Home page integration", () => {
         name: /Weather details for/,
       })
     ).not.toBeInTheDocument();
+  });
+
+  it("updates the weather panel when another checkpoint is selected", async () => {
+    mockAnalyzeRoute.mockResolvedValue(createAnalysisResponse());
+
+    renderHome();
+    submitValidForm();
+
+    await screen.findByTestId("route-map");
+
+    expect(screen.getByText("Checkpoint 2 · 10 miles")).toBeInTheDocument();
+    expect(screen.getByText("46 °F")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select checkpoint 3" })
+    );
+
+    expect(screen.getByText("Checkpoint 3 · 20 miles")).toBeInTheDocument();
+    expect(screen.getByText("45 °F")).toBeInTheDocument();
+
+    expect(
+      screen.getByTestId("route-map")
+    ).toHaveAttribute("data-selected-checkpoint-index", "2");
+
+    expect(mockAnalyzeRoute).toHaveBeenCalledTimes(1);
   });
 });

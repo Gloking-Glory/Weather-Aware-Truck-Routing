@@ -137,29 +137,7 @@ describe("CheckpointWeatherPanel", () => {
     expect(screen.getByText("Moderate Risk")).toBeInTheDocument();
   });
 
-  it("renders all available forecast periods", () => {
-    render(
-      <CheckpointWeatherPanel
-        checkpoint={mockCheckpoint}
-        selectedForecastHour={0}
-        onSelectForecastHour={onSelectForecastHour}
-      />
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Arrival" })
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByRole("button", { name: "+24 hours" })
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByRole("button", { name: "+48 hours" })
-    ).toBeInTheDocument();
-  });
-
-  it("marks the selected forecast period as active", () => {
+  it("renders the forecast slider with the expected range", () => {
     render(
       <CheckpointWeatherPanel
         checkpoint={mockCheckpoint}
@@ -168,16 +146,17 @@ describe("CheckpointWeatherPanel", () => {
       />
     );
 
-    expect(
-      screen.getByRole("button", { name: "+24 hours" })
-    ).toHaveAttribute("aria-pressed", "true");
+    const slider = screen.getByRole("slider", {
+      name: "Forecast hour",
+    });
 
-    expect(
-      screen.getByRole("button", { name: "Arrival" })
-    ).toHaveAttribute("aria-pressed", "false");
+    expect(slider).toHaveAttribute("min", "0");
+    expect(slider).toHaveAttribute("max", "48");
+    expect(slider).toHaveAttribute("step", "1");
+    expect(slider).toHaveValue("24");
   });
 
-  it("calls the forecast selection callback with the selected hour", () => {
+  it("calls the forecast selection callback when the slider changes", () => {
     render(
       <CheckpointWeatherPanel
         checkpoint={mockCheckpoint}
@@ -186,26 +165,47 @@ describe("CheckpointWeatherPanel", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "+24 hours" }));
+    fireEvent.change(
+      screen.getByRole("slider", { name: "Forecast hour" }),
+      { target: { value: "24" } }
+    );
 
-    expect(onSelectForecastHour).toHaveBeenCalledTimes(1);
     expect(onSelectForecastHour).toHaveBeenCalledWith(24);
   });
 
-  it("falls back to the first forecast when the selected hour is unavailable", () => {
+  it("displays the selected forecast hour", () => {
     render(
       <CheckpointWeatherPanel
         checkpoint={mockCheckpoint}
-        selectedForecastHour={72}
+        selectedForecastHour={24}
         onSelectForecastHour={onSelectForecastHour}
       />
     );
 
-    expect(screen.getByText("75 °F")).toBeInTheDocument();
+    expect(screen.getByText("+24 hours")).toBeInTheDocument();
+  });
+
+  it("shows unavailable data when the selected forecast hour is missing", () => {
+    render(
+      <CheckpointWeatherPanel
+        checkpoint={mockCheckpoint}
+        selectedForecastHour={12}
+        onSelectForecastHour={onSelectForecastHour}
+      />
+    );
+
+    expect(screen.getByText("Risk unavailable")).toBeInTheDocument();
+    expect(
+      screen.getByText("No data for this forecast hour")
+    ).toBeInTheDocument();
 
     expect(
-      screen.getByRole("button", { name: "Arrival" })
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getAllByText(
+        "Weather data is unavailable for this forecast."
+      )
+    ).toHaveLength(2);
+
+    expect(screen.queryByText("75 °F")).not.toBeInTheDocument();
   });
 
   it("displays the appropriate label for every risk level", () => {
@@ -264,13 +264,13 @@ describe("CheckpointWeatherPanel", () => {
     ).toHaveTextContent("Time unavailable");
   });
 
-  it("renders nothing when the checkpoint has no forecasts", () => {
+  it("keeps the panel visible when the checkpoint has no forecasts", () => {
     const checkpoint: RouteCheckpoint = {
       ...mockCheckpoint,
       forecasts: [],
     };
 
-    const { container } = render(
+    render(
       <CheckpointWeatherPanel
         checkpoint={checkpoint}
         selectedForecastHour={0}
@@ -278,6 +278,12 @@ describe("CheckpointWeatherPanel", () => {
       />
     );
 
-    expect(container.firstChild).toBeNull();
+    expect(
+      screen.getByRole("region", {
+        name: /Weather details for checkpoint 2/i,
+      })
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Risk unavailable")).toBeInTheDocument();
   });
 });

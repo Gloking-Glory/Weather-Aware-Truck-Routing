@@ -111,20 +111,11 @@ export const CheckpointWeatherPanel = ({
   selectedForecastHour,
   onSelectForecastHour,
 }: CheckpointWeatherPanelProps) => {
-  const forecastHours = checkpoint.forecasts.map(
-    (forecast) => forecast.forecast_hour
+  const selectedForecast = checkpoint.forecasts.find(
+    (forecast) => forecast.forecast_hour === selectedForecastHour
   );
 
-  const selectedForecast =
-    checkpoint.forecasts.find(
-      (forecast) => forecast.forecast_hour === selectedForecastHour
-    ) ?? checkpoint.forecasts[0];
-
-  if (!selectedForecast) {
-    return null;
-  }
-
-  const riskLevel = selectedForecast.risk.overall_risk;
+  const riskLevel = selectedForecast?.risk.overall_risk ?? null;
 
   const riskStyle = riskLevel
     ? RISK_STYLES[riskLevel]
@@ -133,7 +124,7 @@ export const CheckpointWeatherPanel = ({
         className: "bg-slate-100 text-slate-600",
       };
 
-  const weather = selectedForecast.weather;
+  const weather = selectedForecast?.weather ?? null;
 
   return (
     <section
@@ -150,8 +141,10 @@ export const CheckpointWeatherPanel = ({
           </h3>
 
           <p className="mt-1 text-sm text-slate-500">
-            Estimated forecast time:{" "}
-            {formatDateTime(selectedForecast.estimated_time)}
+              Estimated forecast time:{" "}
+              {selectedForecast
+                ? formatDateTime(selectedForecast.estimated_time)
+                : "Forecast unavailable"}
           </p>
         </div>
 
@@ -163,16 +156,15 @@ export const CheckpointWeatherPanel = ({
           </span>
 
           <p className="text-xs text-slate-500">
-            {ASSESSMENT_LABELS[
-              selectedForecast.risk.assessment_status
-            ]}
+            {selectedForecast
+              ? ASSESSMENT_LABELS[selectedForecast.risk.assessment_status]
+              : "No data for this forecast hour"}
           </p>
         </div>
       </div>
 
       <ForecastSelector
-        forecastHours={forecastHours}
-        selectedForecastHour={selectedForecast.forecast_hour}
+        selectedForecastHour={selectedForecastHour}
         onSelect={onSelectForecastHour}
       />
 
@@ -224,7 +216,7 @@ export const CheckpointWeatherPanel = ({
 
         {weather && (
           <p className="mt-2 text-xs text-slate-500">
-            Weather observation: {formatDateTime(weather.sample_time)}
+            Weather sample time: {formatDateTime(weather.sample_time)}
           </p>
         )}
       </div>

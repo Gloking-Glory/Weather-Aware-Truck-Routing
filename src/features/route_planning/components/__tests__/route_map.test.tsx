@@ -27,6 +27,12 @@ jest.mock("next/dynamic", () => ({
           data-has-loading={String(
             typeof dynamicOptions.loading === "function"
           )}
+          data-selected-checkpoint-index={String(
+            props.selectedCheckpointIndex ?? ""
+          )}
+          data-has-checkpoint-handler={String(
+            typeof props.onSelectCheckpoint === "function"
+          )}
         />
       );
     }
@@ -47,13 +53,15 @@ const destination: LocationSelection = {
   longitude: 3.3792,
 };
 
-const routes: RouteAlternative[] = [];
+const mockRoutes: RouteAlternative[] = [];
 
 const renderRouteMap = () =>
   render(
     <RouteMap
-      routes={routes}
+      routes={mockRoutes}
       selectedRouteId="route-1"
+      selectedCheckpointIndex={1}
+      onSelectCheckpoint={jest.fn()}
       origin={origin}
       destination={destination}
     />
@@ -102,6 +110,16 @@ describe("RouteMap", () => {
     expect(dynamicMap).toHaveAttribute(
       "data-destination",
       JSON.stringify(destination)
+    );
+
+    expect(dynamicMap).toHaveAttribute(
+      "data-selected-checkpoint-index",
+      "1"
+    );
+
+    expect(dynamicMap).toHaveAttribute(
+      "data-has-checkpoint-handler",
+      "true"
     );
   });
 
