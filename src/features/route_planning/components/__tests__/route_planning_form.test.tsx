@@ -271,4 +271,40 @@ describe("RoutePlanningForm", () => {
       sampling_interval_miles: 50,
     });
   });
+
+  it("rejects a departure date after December 31, 2030", () => {
+    render(
+      <RoutePlanningForm onSubmit={onSubmit} isSubmitting={false} />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Origin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Destination" }));
+
+    fireEvent.change(getDepartureInput(), {
+      target: { value: "2031-01-01T10:00" },
+    });
+
+    fireEvent.change(screen.getByLabelText(/truck load weight/i), {
+      target: { value: "35000" },
+    });
+
+    submitForm();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Departure date and time cannot be later than December 31, 2030."
+    );
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("sets December 31, 2030 as the maximum departure date", () => {
+    render(
+      <RoutePlanningForm onSubmit={onSubmit} isSubmitting={false} />
+    );
+
+    expect(getDepartureInput()).toHaveAttribute(
+      "max",
+      "2030-12-31T23:59"
+    );
+  });
 });
