@@ -1,22 +1,37 @@
 # Weather-Aware Truck Routing — Frontend
 
-A truck route-planning application that helps users compare alternative routes using distance, estimated travel time, weather conditions, and route-risk assessments.
+A full-stack truck route-planning application that helps users compare available routes using distance, estimated travel time, weather conditions, and weather-related risk assessments.
 
-The frontend provides a dashboard for entering journey details, viewing route alternatives on an interactive map, inspecting checkpoint weather forecasts, and identifying the route recommended by the backend.
+The frontend provides an interactive dashboard for entering journey details, viewing route alternatives on a map, inspecting checkpoint weather forecasts, and understanding the route recommendation returned by the backend.
+
+The application is fully integrated with the deployed backend. Route analysis uses the live HTTP API, while the mock service remains available for development and testing.
 
 ## Project Status
 
-The frontend implementation, automated tests, and HTTP service preparation are complete.
+**Live backend integration is complete.**
 
-The application currently uses `MockRouteService` by default. An HTTP implementation is available and follows the backend API contract, but it has not yet been activated.
+The frontend is deployed and connected to the production Django REST API. Users can submit journey details, receive route-analysis results, compare the routes returned by the backend, and inspect their weather and risk information.
 
-The backend is responsible for route generation, weather retrieval, risk assessment, and route recommendations. The frontend handles user input and visualisation.
+The application uses `HttpRouteService` as its active route-analysis service. `MockRouteService` is retained for development and automated testing.
 
-## Live Demo
+The backend handles route generation, weather retrieval, risk assessment, and route recommendations. The frontend handles journey input, data presentation, map interaction, and forecast inspection.
 
-[Open the frontend deployment](https://weather-aware-truck-routing-mocked.vercel.app/)
+## Live Application
 
-The deployed application currently uses mock route-analysis data.
+**Live frontend:**  
+[https://weather-aware-truck-routing-web.vercel.app/](https://weather-aware-truck-routing-web.vercel.app/)
+
+**Backend health check:**  
+[https://weather-aware-truck-routing-backend.vercel.app/api/v1/health/](https://weather-aware-truck-routing-backend.vercel.app/api/v1/health/)
+
+The health endpoint confirms that the backend API is responding. It does not independently verify the availability of external routing and weather providers.
+
+## Repositories
+
+| Project | Repository |
+| --- | --- |
+| Frontend | [Weather-Aware Truck Routing](https://github.com/Gloking-Glory/Weather-Aware-Truck-Routing) |
+| Backend | [Weather-Aware Truck Routing Backend](https://github.com/Gloking-Glory/Weather-Aware-Truck-Routing-Backend-) |
 
 ## Technology Stack
 
@@ -35,7 +50,7 @@ The deployed application currently uses mock route-analysis data.
 
 ## Features
 
-### Journey planning
+### Journey Planning
 
 Users can enter:
 
@@ -43,10 +58,10 @@ Users can enter:
 - Planned departure date and time.
 - Truck load weight in pounds.
 - Weather sampling interval of 10, 25, or 50 miles.
+- Departure dates must be in the future and cannot be later than December 31, 2030. However, this input limit does not guarantee weather forecast availability for the selected date. Forecast availability depends on Open-Meteo.
+The form validates the supplied information before submitting a route-analysis request.
 
-The form validates the supplied information before submitting an analysis request.
-
-### Location autocomplete
+### Location Autocomplete
 
 Location search is handled through a Next.js API route:
 
@@ -56,9 +71,9 @@ The server-side route communicates with Geoapify, normalises the returned locati
 
 The Geoapify API key remains server-side and is not exposed to browser code.
 
-### Route comparison
+### Route Comparison
 
-The dashboard displays the routes returned by the analysis service.
+The dashboard displays the routes returned by the backend.
 
 Each route can show:
 
@@ -69,9 +84,11 @@ Each route can show:
 - Risk segments.
 - Recommended-route status.
 
+Route alternatives depend on the routes returned by TomTom. The backend requests up to two alternative routes, but the provider may return fewer. Therefore, three routes are not guaranteed for every journey.
+
 The backend determines the recommended route. The frontend does not independently calculate route safety or choose the recommendation.
 
-### Interactive map
+### Interactive Map
 
 The application uses Leaflet and React Leaflet to display route alternatives.
 
@@ -84,36 +101,57 @@ Map functionality includes:
 - Checkpoint weather information.
 - Selected-route highlighting.
 
-### Checkpoint and forecast inspection
+### Checkpoint and Forecast Inspection
 
 Users can select a route and inspect its checkpoints and available weather forecasts.
 
 The forecast selector supports whole-hour forecast values from 0 to 48, based on the available forecast data.
 
-Changing the selected route or forecast period updates the displayed information without submitting another route-analysis request.
+Changing the selected forecast hour updates the displayed weather and risk information using the data already returned by the backend. It does not submit another route-analysis request.
 
-### Analysis outcomes
+Changing the selected route also updates the displayed route information without requiring a new analysis request.
 
-The frontend supports these analysis statuses:
+### Analysis Outcomes
 
-- `RECOMMENDED`
-- `NO_SAFE_ROUTE`
-- `INSUFFICIENT_DATA`
+The frontend supports the three analysis outcomes returned by the backend:
 
-It also displays weather-provider statuses:
+| Status | Meaning |
+| --- | --- |
+| `RECOMMENDED` | A fully assessed eligible route has been selected by the backend. |
+| `NO_SAFE_ROUTE` | Every available route has a known `NO_TRAVEL` hazard. |
+| `INSUFFICIENT_DATA` | No route qualifies for recommendation, but the available data does not establish that every route is unsafe. |
 
-- `AVAILABLE`
-- `REQUEST_FAILED`
-- `RESPONSE_FAILED`
-- `INVALID_DATA`
+The frontend displays the analysis outcome and the recommended route when one is available.
 
-These statuses allow the dashboard to distinguish a successful recommendation from an analysis that has no safe route or insufficient data.
+A successful API response does not always mean a route recommendation is available. The dashboard also handles responses where routes exist but none can be recommended, as well as responses with no available routes.
 
-### Loading and error states
+### Weather Provider Statuses
+
+The backend reports the status of weather data retrieval:
+
+| Status | Meaning |
+| --- | --- |
+| `AVAILABLE` | Weather data was retrieved and normalised without a location-level data error. |
+| `REQUEST_FAILED` | An Open-Meteo HTTP request failed. |
+| `RESPONSE_FAILED` | The provider response could not be accepted or did not match the expected structure. |
+| `INVALID_DATA` | One or more location forecasts contained invalid data. |
+
+These statuses help distinguish route-analysis outcomes from weather-provider problems.
+
+### Loading and Error States
 
 The dashboard handles pending requests, unsuccessful requests, and empty results.
 
-The HTTP service also handles backend validation errors, connection failures, invalid JSON responses, and request cancellation.
+The HTTP service handles:
+
+- Backend validation errors.
+- Backend error-detail responses.
+- Connection failures.
+- Invalid JSON responses.
+- Invalid response structures.
+- Request cancellation.
+
+Successful HTTP responses are validated before being returned to the application.
 
 ## Application Architecture
 
@@ -121,40 +159,42 @@ The project follows a feature-oriented structure.
 
 The route-planning feature contains its own components, hooks, services, and types.
 
-### Main layers
+### Main Layers
 
-### Application layer
+**Application layer**
 
 Contains the Next.js application entry point and API routes.
 
-### Components
+**Components**
 
 Display the journey form, route cards, map, checkpoint information, and analysis status.
 
-### Hooks
+**Hooks**
 
 Manage reusable behaviour, including route-analysis mutations.
 
-### Services
+**Services**
 
 Define the route-analysis service contract and its implementations.
 
-### Types
+**Types**
 
 Define the request, response, location, route, weather, and risk data structures.
 
-### Route-analysis flow
+### Route-Analysis Flow
 
 1. The user submits the journey planning form.
 2. The form validates the input.
 3. A typed `RouteAnalysisRequest` is created.
 4. The `useRouteAnalysis` hook calls the configured route service.
-5. The service returns a `RouteAnalysisResponse`.
-6. The dashboard displays the analysis outcome and available routes.
-7. The backend-provided recommended route is selected when available.
-8. The user can inspect routes, checkpoints, and forecast information without repeating the analysis request.
+5. `HttpRouteService` sends the request to the deployed backend.
+6. The backend calculates available routes, retrieves weather forecasts, assesses risks, and determines the recommendation status.
+7. The frontend validates and receives the `RouteAnalysisResponse`.
+8. The dashboard displays the analysis outcome and available routes.
+9. The backend-provided recommended route is selected when available.
+10. The user can inspect routes, checkpoints, and forecast information without repeating the analysis request.
 
-### Route service abstraction
+### Route Service Abstraction
 
 The frontend uses a common service interface:
 
@@ -169,14 +209,42 @@ export interface RouteService {
 
 Two implementations are available:
 
-- `MockRouteService` — supplies illustrative route-analysis data for frontend development and testing.
-- `HttpRouteService` — sends requests to the backend using the browser's native `fetch` API.
+- `HttpRouteService` — sends route-analysis requests to the backend using the browser's native `fetch` API. This is the active service used by the deployed application.
+- `MockRouteService` — supplies illustrative route-analysis data for frontend development and automated testing.
 
-The active service is selected in:
+The active service is configured in:
 
 `src/features/route_planning/services/route_service_instance.ts`
 
-The mock implementation remains active by default.
+The current configuration uses `HttpRouteService` and reads its backend base URL from `NEXT_PUBLIC_ROUTE_API_BASE_URL`.
+
+### Backend Responsibilities
+
+The backend is responsible for:
+
+- Truck route generation through TomTom.
+- Weather-provider communication through Open-Meteo.
+- Checkpoint generation and arrival-time estimation.
+- Weather forecast matching.
+- Weather-risk assessment.
+- Route risk summaries.
+- Route recommendation decisions.
+- API request validation.
+
+### Frontend Responsibilities
+
+The frontend is responsible for:
+
+- Journey input and validation.
+- Location autocomplete.
+- Sending route-analysis requests.
+- Displaying route alternatives.
+- Interactive map rendering.
+- Route and checkpoint selection.
+- Forecast inspection.
+- Displaying analysis outcomes and error states.
+
+This separation keeps route-analysis and recommendation logic on the backend while the frontend focuses on user interaction and presentation.
 
 ## Project Structure
 
@@ -235,33 +303,33 @@ tsconfig.json
 - A Geoapify API key for location autocomplete.
 - Git.
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Gloking-Glory/Weather-Aware-Truck-Routing.git
 ```
 
-### 2. Enter the project directory
+### 2. Enter the Project Directory
 
 ```bash
 cd Weather-Aware-Truck-Routing
 ```
 
-### 3. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 4. Configure environment variables
+### 4. Configure Environment Variables
 
 Create a local environment file:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env.local
 ```
 
-Configure the variables in `.env`:
+Configure the variables in `.env.local`:
 
 ```env
 GEOAPIFY_API_KEY=your_geoapify_api_key
@@ -270,11 +338,13 @@ NEXT_PUBLIC_ROUTE_API_BASE_URL=https://weather-aware-truck-routing-backend.verce
 
 `GEOAPIFY_API_KEY` is used by the server-side location search provider. Do not expose it through a `NEXT_PUBLIC_` variable.
 
-`NEXT_PUBLIC_ROUTE_API_BASE_URL` identifies the backend API base URL for the prepared HTTP integration. The mock service remains active until the service configuration is deliberately switched to the HTTP implementation.
+`NEXT_PUBLIC_ROUTE_API_BASE_URL` identifies the backend API base URL used by `HttpRouteService` for live route analysis.
 
-Do not commit `.env` or real API keys.
+Do not add the route-analysis endpoint path to this variable. The HTTP service appends `/api/v1/routes/analyze/` automatically.
 
-### 5. Start the development server
+Do not commit `.env.local` or real API keys.
+
+### 5. Start the Development Server
 
 ```bash
 npm run dev
@@ -284,14 +354,18 @@ Open:
 
 `http://localhost:3000`
 
+The local application will use the configured backend URL for route analysis.
+
 ## Environment Variables
 
 | Variable | Purpose |
 | --- | --- |
-| `GEOAPIFY_API_KEY` | Authenticates server-side Geoapify location searches |
-| `NEXT_PUBLIC_ROUTE_API_BASE_URL` | Backend API base URL for route-analysis integration |
+| `GEOAPIFY_API_KEY` | Authenticates server-side Geoapify location searches. |
+| `NEXT_PUBLIC_ROUTE_API_BASE_URL` | Backend API base URL required by `HttpRouteService` for live route analysis. |
 
-Configure these variables locally in `.env` and in the appropriate Vercel deployment environments.
+Configure these variables locally in `.env.local` and in the appropriate Vercel deployment environment.
+
+The `NEXT_PUBLIC_ROUTE_API_BASE_URL` variable is exposed to the browser because it is a public API URL, not a secret. Never place API keys or private credentials in a `NEXT_PUBLIC_` variable.
 
 ## Backend API Contract
 
@@ -303,15 +377,15 @@ Production API base URL:
 
 `https://weather-aware-truck-routing-backend.vercel.app`
 
-### Route-analysis endpoint
+Health endpoint:
 
-```http
-POST /api/v1/routes/analyze/
-Content-Type: application/json
-Accept: application/json
-```
+`GET /api/v1/health/`
 
-### Request structure
+Route-analysis endpoint:
+
+`POST /api/v1/routes/analyze/`
+
+### Route-Analysis Request
 
 The frontend sends a `RouteAnalysisRequest`:
 
@@ -327,7 +401,7 @@ The frontend sends a `RouteAnalysisRequest`:
     "latitude": 7.3775,
     "longitude": 3.947
   },
-  "departure_time": "2026-12-11T08:00:00+01:00",
+  "departure_time": "2027-01-01T08:00:00+01:00",
   "load_weight_lbs": 25000,
   "sampling_interval_miles": 25
 }
@@ -339,7 +413,7 @@ Allowed sampling intervals are `10`, `25`, and `50`.
 
 Departure time must include timezone information. Origin and destination must contain valid coordinates and must not represent the same location.
 
-### Response structure
+### Route-Analysis Response
 
 A successful response follows the `RouteAnalysisResponse` interface:
 
@@ -382,17 +456,17 @@ The detailed structures are defined in:
 - `src/features/route_planning/types/route.ts`
 - `src/features/route_planning/types/weather.ts`
 
-### Important response fields
+### Important Response Fields
 
-### Route geometry
+**Route geometry**
 
-The backend returns GeoJSON LineString geometry. Coordinates use this order:
+The backend returns GeoJSON `LineString` geometry. Coordinates use this order:
 
 ```json
 [longitude, latitude]
 ```
 
-### Risk summary
+**Risk summary**
 
 The route risk summary includes:
 
@@ -406,15 +480,15 @@ The route risk summary includes:
 - `average_risk_score`
 - `assessment_status`
 
-### Risk segments
+**Risk segments**
 
 Each risk segment includes its ID, checkpoint indices, distance information, geometry, risk level, assessment status, and forecast data.
 
-### Checkpoints
+**Checkpoints**
 
 Each checkpoint includes its index, coordinates, distance, estimated arrival time, forecast availability, weather information, risk assessment, and available forecasts.
 
-### Weather data
+**Weather data**
 
 Weather fields include:
 
@@ -433,7 +507,7 @@ Weather and risk fields may be `null` where the response contract permits unavai
 
 The frontend validates the structure of successful HTTP responses before returning them to the application.
 
-### HTTP error handling
+### HTTP Error Handling
 
 The backend may return validation errors or provider-related failures.
 
@@ -468,25 +542,25 @@ Tests cover:
 - Map rendering and route highlighting.
 - Analysis outcomes and dashboard states.
 
-### Run all tests
+### Run All Tests
 
 ```bash
 npm test -- --runInBand
 ```
 
-### Run tests in watch mode
+### Run Tests in Watch Mode
 
 ```bash
 npm run test:watch
 ```
 
-### Run tests with coverage
+### Run Tests with Coverage
 
 ```bash
 npm run test:coverage
 ```
 
-### Run a specific test file
+### Run a Specific Test File
 
 ```bash
 npx jest src/features/route_planning/services/__tests__/http_route_service.test.ts --runInBand
@@ -494,9 +568,9 @@ npx jest src/features/route_planning/services/__tests__/http_route_service.test.
 
 ## Code Quality and Production Build
 
-Run the following checks before submitting changes:
+Run the following checks before submitting changes.
 
-### TypeScript validation
+### TypeScript Validation
 
 ```bash
 npx tsc --noEmit
@@ -508,54 +582,115 @@ npx tsc --noEmit
 npm run lint
 ```
 
-### Automated tests
+### Automated Tests
 
 ```bash
 npm test -- --runInBand
 ```
 
-### Production build
+### Production Build
 
 ```bash
 npm run build
 ```
 
-### Start the production server
+### Start the Production Server
 
 ```bash
 npm run start
 ```
 
-## Current Integration Boundary
+## Deployment
 
-The frontend has an HTTP service implementation, but the application still uses the mock service by default.
+The frontend is deployed on Vercel and connected to the production backend.
 
-The remaining step before live route analysis is to deliberately activate the HTTP implementation, configure the backend URL in the deployment environment, and verify the complete request and response flow against the deployed backend.
+**Production frontend**
 
-Until that change is made, the application continues to use mock route-analysis data.
+```text
+https://weather-aware-truck-routing-web.vercel.app/
+```
 
-The frontend is responsible for:
+**Production backend**
 
-- Journey input and validation.
-- Location selection.
-- Route presentation.
-- Map interaction.
-- Checkpoint and forecast inspection.
-- Displaying backend analysis outcomes.
+```text
+https://weather-aware-truck-routing-backend.vercel.app
+```
 
-The backend is responsible for:
+### Frontend Production Environment Variables
 
-- Route generation.
-- Weather-provider communication.
-- Weather-risk assessment.
-- Route recommendations.
-- API request validation.
+Configure the following variables in the frontend Vercel project settings:
 
-This separation keeps route-analysis logic on the backend and presentation logic on the frontend.
+| Variable | Purpose |
+| --- | --- |
+| `GEOAPIFY_API_KEY` | Geoapify API key used by the server-side location search route. |
+| `NEXT_PUBLIC_ROUTE_API_BASE_URL` | Production backend base URL used for live route analysis. |
 
-## Repository
+Production backend URL:
 
-[GitHub — Weather-Aware Truck Routing](https://github.com/Gloking-Glory/Weather-Aware-Truck-Routing)
+```env
+NEXT_PUBLIC_ROUTE_API_BASE_URL=https://weather-aware-truck-routing-backend.vercel.app
+```
+
+The backend must also allow the deployed frontend origin through its CORS configuration.
+
+### Deployment Verification
+
+After a deployment or environment configuration change:
+
+1. Confirm that the frontend deployment completes successfully.
+2. Open the live frontend.
+3. Confirm that location autocomplete returns suggestions.
+4. Submit a valid route-analysis request.
+5. Confirm that the backend returns an analysis response.
+6. Confirm that available routes appear on the dashboard.
+7. Inspect route geometry and checkpoint information on the map.
+8. Change the forecast hour and confirm that the displayed forecast updates without another analysis request.
+9. Check the analysis outcome and weather-provider status.
+
+A successful backend health check confirms that the API responds. It does not prove that TomTom routing, Open-Meteo forecasts, or a complete route analysis are working.
+
+## External Services
+
+### TomTom Routing API
+
+The backend uses the TomTom Routing API to calculate truck routes and available alternatives.
+
+The number of routes returned depends on the alternatives available from TomTom. The application does not guarantee three routes for every request.
+
+Official documentation: [TomTom Calculate Route API](https://developer.tomtom.com/routing-api/documentation/routing/calculate-route).
+
+### Open-Meteo Forecast API
+
+The backend uses the Open-Meteo Forecast API to retrieve hourly weather data for route checkpoints.
+
+The requested hourly variables include:
+
+- Temperature.
+- Wind speed.
+- Rain.
+- Showers.
+- Snowfall.
+- Precipitation probability.
+- Visibility.
+- Weather code.
+
+Official documentation: [Open-Meteo Forecast API](https://open-meteo.com/en/docs).
+
+### Geoapify
+
+The frontend uses Geoapify for location autocomplete through its server-side Next.js API route.
+
+The Geoapify API key is stored in the server environment and is not exposed to browser code.
+
+## Limitations and Notes
+
+- Route availability depends on TomTom and the alternatives returned for a particular journey.
+- Weather assessments depend on the availability and quality of Open-Meteo forecasts.
+- Missing weather data may prevent a route from being recommended.
+- Forecast availability is limited to the data returned by the provider.
+- Route risk classifications follow the backend's defined thresholds and do not guarantee that a route is free from real-world hazards.
+- A successful API response does not necessarily mean a route recommendation is available. The response may report `NO_SAFE_ROUTE` or `INSUFFICIENT_DATA`.
+- Changing the displayed forecast hour does not trigger another route-analysis request; it uses the forecasts already included in the response.
 
 ## Author
 
