@@ -21,8 +21,8 @@ const request: RouteAnalysisRequest = {
 };
 
 const responseData: RouteAnalysisResponse = {
-  analysis_status: "RECOMMENDED",
-  recommended_route_id: "route-1",
+  analysis_status: "INSUFFICIENT_DATA",
+  recommended_route_id: null,
   weather_provider_status: "AVAILABLE",
   routes: [],
 };
@@ -98,6 +98,128 @@ describe("HttpRouteService", () => {
     const result = await service.analyzeRoute(request);
 
     expect(result).toEqual(responseData);
+  });
+
+
+  it("accepts a valid recommended response with a complete route", async () => {
+    const recommendedResponse: RouteAnalysisResponse = {
+      analysis_status: "RECOMMENDED",
+      recommended_route_id: "route-1",
+      weather_provider_status: "AVAILABLE",
+      routes: [
+        {
+          id: "route-1",
+          name: "Recommended Route",
+          distance_miles: 100,
+          duration_minutes: 120,
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [3.3792, 6.5244],
+              [3.947, 7.3775],
+            ],
+          },
+          risk_summary_miles: {
+            low_miles: 100,
+            moderate_miles: 0,
+            high_miles: 0,
+            severe_miles: 0,
+            no_travel_miles: 0,
+            partially_assessed_miles: 0,
+            unavailable_miles: 0,
+            average_risk_score: 0,
+            assessment_status: "COMPLETE",
+          },
+          risk_segments: [
+            {
+              id: "segment-1",
+              start_checkpoint_index: 0,
+              end_checkpoint_index: 1,
+              start_distance_miles: 0,
+              end_distance_miles: 100,
+              distance_miles: 100,
+              geometry: {
+                type: "LineString",
+                coordinates: [
+                  [3.3792, 6.5244],
+                  [3.947, 7.3775],
+                ],
+              },
+              risk_level: "LOW",
+              assessment_status: "COMPLETE",
+              forecasts: [
+                {
+                  forecast_hour: 0,
+                  estimated_time: "2026-12-11T08:00:00+01:00",
+                  sample_time: "2026-12-11T08:00:00+01:00",
+                  risk_level: "LOW",
+                  assessment_status: "COMPLETE",
+                },
+              ],
+            },
+          ],
+          checkpoints: [
+            {
+              checkpoint_index: 0,
+              distance_miles: 0,
+              latitude: 6.5244,
+              longitude: 3.3792,
+              estimated_arrival_time: "2026-12-11T08:00:00+01:00",
+              forecast_status: "COMPLETE",
+              available_forecast_hours: 1,
+              missing_forecast_hours: [],
+              weather_sample_time: "2026-12-11T08:00:00+01:00",
+              risk_level: "LOW",
+              risk_assessment_status: "COMPLETE",
+              weather: {
+                sample_time: "2026-12-11T08:00:00+01:00",
+                temperature_f: 48,
+                wind_speed_mph: 8,
+                rain_inches: 0,
+                showers_inches: 0,
+                rainfall_inches: 0,
+                snowfall_inches: 0,
+                precipitation_probability_percent: 10,
+                visibility_meters: 16093,
+                weather_code: 0,
+              },
+              forecasts: [
+                {
+                  forecast_hour: 0,
+                  estimated_time: "2026-12-11T08:00:00+01:00",
+                  sample_time: "2026-12-11T08:00:00+01:00",
+                  weather: {
+                    sample_time: "2026-12-11T08:00:00+01:00",
+                    temperature_f: 48,
+                    wind_speed_mph: 8,
+                    rain_inches: 0,
+                    showers_inches: 0,
+                    rainfall_inches: 0,
+                    snowfall_inches: 0,
+                    precipitation_probability_percent: 10,
+                    visibility_meters: 16093,
+                    weather_code: 0,
+                  },
+                  risk: {
+                    wind_risk: "LOW",
+                    rain_risk: "LOW",
+                    snow_risk: "LOW",
+                    overall_risk: "LOW",
+                    assessment_status: "COMPLETE",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    fetchMock.mockResolvedValue(createResponse(recommendedResponse));
+
+    const result = await service.analyzeRoute(request);
+
+    expect(result).toEqual(recommendedResponse);
   });
 
   it("forwards the abort signal to fetch", async () => {
@@ -179,6 +301,26 @@ describe("HttpRouteService", () => {
     );
   });
 
+  it("rejects a response containing an invalid route structure", async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        ...responseData,
+        routes: [
+          {
+            id: "route-1",
+            name: "Route 1",
+          },
+        ],
+      })
+    );
+
+    await expect(
+      service.analyzeRoute(request)
+    ).rejects.toThrow(
+      "The route analysis service returned an invalid response."
+    );
+  });
+
   it("throws a connection error when fetch fails", async () => {
     fetchMock.mockRejectedValue(new Error("Network failure"));
 
@@ -210,5 +352,37 @@ describe("HttpRouteService", () => {
     );
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a recommended route ID that does not exist in the routes", async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        ...responseData,
+        analysis_status: "RECOMMENDED",
+        recommended_route_id: "missing-route",
+      })
+    );
+
+    await expect(
+      service.analyzeRoute(request)
+    ).rejects.toThrow(
+      "The route analysis service returned an invalid response."
+    );
+  });
+
+  it("rejects a recommended response with a null route ID", async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        ...responseData,
+        analysis_status: "RECOMMENDED",
+        recommended_route_id: null,
+      })
+    );
+
+    await expect(
+      service.analyzeRoute(request)
+    ).rejects.toThrow(
+      "The route analysis service returned an invalid response."
+    );
   });
 });
