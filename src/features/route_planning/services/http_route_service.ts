@@ -246,14 +246,27 @@ function isRouteAnalysisResponse(
     return false;
   }
 
+  if (
+    !isOneOf(data.analysis_status, ANALYSIS_STATUSES) ||
+    !isOneOf(data.weather_provider_status, PROVIDER_STATUSES) ||
+    !Array.isArray(data.routes) ||
+    !data.routes.every(isRouteAlternative)
+  ) {
+    return false;
+  }
+
+  if (data.analysis_status !== "RECOMMENDED") {
+    return data.recommended_route_id === null;
+  }
+
   return (
-    isOneOf(data.analysis_status, ANALYSIS_STATUSES) &&
-    isOneOf(data.weather_provider_status, PROVIDER_STATUSES) &&
-    (data.recommended_route_id === null ||
-      (isString(data.recommended_route_id) &&
-        data.recommended_route_id.length > 0)) &&
-    Array.isArray(data.routes) &&
-    data.routes.every(isRouteAlternative)
+    isString(data.recommended_route_id) &&
+    data.recommended_route_id.length > 0 &&
+    data.routes.some(
+      (route) =>
+        isRecord(route) &&
+        route.id === data.recommended_route_id
+    )
   );
 }
 
