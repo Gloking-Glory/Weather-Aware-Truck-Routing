@@ -96,8 +96,6 @@ const FORECAST_HOURS = Array.from(
   (_, index) => index
 );
 
-const METERS_PER_MILE = 1609.344;
-
 function addMinutes(date: Date, minutes: number): string {
   return new Date(date.getTime() + minutes * 60_000).toISOString();
 }
