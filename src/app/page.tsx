@@ -9,6 +9,7 @@ import RouteMap from "@/features/route_planning/components/route_map";
 import { useRouteAnalysis } from "@/features/route_planning/hooks/use_route_analysis";
 import type { RouteAnalysisRequest } from "@/features/route_planning/types/route";
 import { CheckpointWeatherPanel } from "@/features/route_planning/components/checkpoint_weather_panel";
+import { AnalysisStatusPanel } from "@/features/route_planning/components/analysis_status_panel";
 
 export default function Home() {
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -36,14 +37,17 @@ export default function Home() {
 
     routeAnalysis.mutate(request, {
       onSuccess: (data) => {
-        setSelectedRouteId(data.recommended_route_id);
+        const initialRouteId =
+          data.recommended_route_id ?? data.routes[0]?.id ?? null;
 
-        const recommendedRoute = data.routes.find(
-          (route) => route.id === data.recommended_route_id
+        setSelectedRouteId(initialRouteId);
+
+        const initialRoute = data.routes.find(
+          (route) => route.id === initialRouteId
         );
 
         setSelectedCheckpointIndex(
-          recommendedRoute?.checkpoints[0]?.checkpoint_index ?? null
+          initialRoute?.checkpoints[0]?.checkpoint_index ?? null
         );
       },
     });
@@ -154,38 +158,64 @@ export default function Home() {
 
             {routeAnalysis.isSuccess &&
               routeAnalysis.data &&
-              submittedRequest &&
-              selectedRouteId && (
+              submittedRequest && (
                 <div className="space-y-6">
-                  <section
-                    aria-label="Route map"
-                    className="sticky top-0 z-20 space-y-3 bg-background pb-4 pt-2"
-                  >
-                    <div>
-                      <h2 className="text-base font-semibold">
-                        Route Overview
+                  <AnalysisStatusPanel
+                    analysisStatus={routeAnalysis.data.analysis_status}
+                    weatherProviderStatus={routeAnalysis.data.weather_provider_status}
+                  />
+
+                  {routeAnalysis.data.routes.length > 0 && (
+                    <>
+                      {selectedRouteId && (
+                        <section
+                          aria-label="Route map"
+                          className="sticky top-0 z-20 space-y-3 bg-background pb-4 pt-2"
+                        >
+                          <div>
+                            <h2 className="text-base font-semibold">
+                              Route Overview
+                            </h2>
+
+                            <p className="mt-1 text-sm text-muted">
+                              Select a route below to highlight it on the map.
+                            </p>
+                          </div>
+
+                          <RouteMap
+                            routes={routeAnalysis.data.routes}
+                            selectedRouteId={selectedRouteId}
+                            origin={submittedRequest.origin}
+                            destination={submittedRequest.destination}
+                            selectedCheckpointIndex={selectedCheckpointIndex}
+                            onSelectCheckpoint={setSelectedCheckpointIndex}
+                          />
+                        </section>
+                      )}
+
+                      <RouteList
+                        analysis={routeAnalysis.data}
+                        selectedRouteId={selectedRouteId}
+                        onSelectRoute={handleRouteSelect}
+                      />
+                    </>
+                  )}
+
+                  {routeAnalysis.data.routes.length === 0 && (
+                    <div
+                      aria-label="Route results"
+                      className="rounded-lg border border-border p-4"
+                    >
+                      <h2 className="text-sm font-semibold">
+                        No alternative routes available
                       </h2>
 
-                      <p className="mt-1 text-sm text-muted">
-                        Select a route below to highlight it on the map.
+                      <p className="mt-2 text-sm text-muted">
+                        The analysis did not return any routes to compare.
+                        Review the analysis outcome above for more information.
                       </p>
                     </div>
-
-                    <RouteMap
-                      routes={routeAnalysis.data.routes}
-                      selectedRouteId={selectedRouteId}
-                      origin={submittedRequest.origin}
-                      destination={submittedRequest.destination}
-                      selectedCheckpointIndex={selectedCheckpointIndex}
-                      onSelectCheckpoint={setSelectedCheckpointIndex}
-                    />
-                  </section>
-
-                  <RouteList
-                    analysis={routeAnalysis.data}
-                    selectedRouteId={selectedRouteId}
-                    onSelectRoute={handleRouteSelect}
-                  />
+                  )}
                 </div>
               )}
 

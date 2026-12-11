@@ -1,7 +1,9 @@
 import { LocationSelection } from "../../types/location";
 import { RouteAnalysisRequest } from "../../types/route";
-import type { RouteAlternative } from "@/features/route_planning/types/route";
 import { RouteCheckpoint } from "../../types/weather";
+
+import type { RouteAlternative } from "@/features/route_planning/types/route";
+import type { AnalysisStatus, WeatherProviderStatus, } from "@/features/route_planning/types/route";
 
 export interface LocationAutocompleteProps {
   label: string;
@@ -58,4 +60,9 @@ export interface RouteCardProps {
   isRecommended: boolean;
   isSelected: boolean;
   onSelect: (routeId: string) => void;
+}
+
+export interface AnalysisStatusPanelProps {
+  analysisStatus: AnalysisStatus;
+  weatherProviderStatus: WeatherProviderStatus;
 }

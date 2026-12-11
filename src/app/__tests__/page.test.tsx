@@ -499,4 +499,120 @@ describe("Home page integration", () => {
 
     expect(mockAnalyzeRoute).toHaveBeenCalledTimes(1);
   });
+
+  it("displays the no safe route outcome and allows route inspection without recommending a route", async () => {
+    const response = createAnalysisResponse();
+
+    response.analysis_status = "NO_SAFE_ROUTE";
+    response.recommended_route_id = null;
+
+    // Every route must contain a known NO_TRAVEL hazard.
+    response.routes.forEach((route) => {
+      route.risk_segments[0].risk_level = "NO_TRAVEL";
+      route.risk_summary_miles.no_travel_miles = 10;
+    });
+
+    mockAnalyzeRoute.mockResolvedValue(response);
+
+    renderHome();
+    submitValidForm();
+
+    // The analysis outcome is displayed.
+    expect(
+      await screen.findByText("NO SAFE ROUTE")
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        "No safe route could be recommended. Every available route contains a known no-travel hazard."
+      )
+    ).toBeInTheDocument();
+
+    // The first available route is selected for inspection.
+    expect(screen.getByTestId("route-map")).toHaveAttribute(
+      "data-selected-route-id",
+      "route-1"
+    );
+
+    // All available routes remain visible.
+    expect(screen.getByText("Fastest Route")).toBeInTheDocument();
+    expect(screen.getByText("Weather-Safe Route")).toBeInTheDocument();
+    expect(screen.getByText("Alternative Route")).toBeInTheDocument();
+
+    // No route is incorrectly labelled as recommended.
+    expect(
+      screen.queryByText("Recommended")
+    ).not.toBeInTheDocument();
+
+    // The first route is selected.
+    expect(
+      screen.getByRole("button", { name: /Fastest Route/ })
+    ).toHaveAttribute("aria-pressed", "true");
+
+    // The user can select another route.
+    fireEvent.click(
+      screen.getByRole("button", { name: /Alternative Route/ })
+    );
+
+    expect(screen.getByTestId("route-map")).toHaveAttribute(
+      "data-selected-route-id",
+      "route-3"
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Alternative Route/ })
+    ).toHaveAttribute("aria-pressed", "true");
+
+    // Changing the selected route does not submit another analysis.
+    expect(mockAnalyzeRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it("displays the insufficient data outcome and empty state when no routes are returned", async () => {
+    const response = createAnalysisResponse();
+
+    response.analysis_status = "INSUFFICIENT_DATA";
+    response.recommended_route_id = null;
+    response.routes = [];
+
+    mockAnalyzeRoute.mockResolvedValue(response);
+
+    renderHome();
+    submitValidForm();
+
+    // The analysis outcome is displayed.
+    expect(
+      await screen.findByText("INSUFFICIENT DATA")
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        "There isn't enough complete assessment data to recommend a route."
+      )
+    ).toBeInTheDocument();
+
+    // The empty state is displayed.
+    expect(
+      screen.getByRole("heading", {
+        name: "No alternative routes available",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        "The analysis did not return any routes to compare. Review the analysis outcome above for more information."
+      )
+    ).toBeInTheDocument();
+
+    // No map or route cards should be rendered.
+    expect(screen.queryByTestId("route-map")).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("region", { name: "Alternative routes" })
+    ).not.toBeInTheDocument();
+
+    expect(screen.queryByText("Fastest Route")).not.toBeInTheDocument();
+
+    // The backend service was called only once.
+    expect(mockAnalyzeRoute).toHaveBeenCalledTimes(1);
+  });
 });
