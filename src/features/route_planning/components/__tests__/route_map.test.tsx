@@ -24,6 +24,7 @@ jest.mock("next/dynamic", () => ({
           data-origin={JSON.stringify(props.origin)}
           data-destination={JSON.stringify(props.destination)}
           data-ssr={String(dynamicOptions.ssr)}
+          data-selected-forecast-hour={String(props.selectedForecastHour ?? "")}
           data-has-loading={String(
             typeof dynamicOptions.loading === "function"
           )}
@@ -64,6 +65,7 @@ const renderRouteMap = () =>
       onSelectCheckpoint={jest.fn()}
       origin={origin}
       destination={destination}
+      selectedForecastHour={6}
     />
   );
 
@@ -120,6 +122,11 @@ describe("RouteMap", () => {
     expect(dynamicMap).toHaveAttribute(
       "data-has-checkpoint-handler",
       "true"
+    );
+
+    expect(dynamicMap).toHaveAttribute(
+      "data-selected-forecast-hour",
+      "6"
     );
   });
 

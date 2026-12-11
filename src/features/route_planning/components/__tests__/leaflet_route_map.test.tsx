@@ -25,8 +25,12 @@ jest.mock("react-leaflet", () => ({
     </div>
   ),
 
-  TileLayer: ({ url }: { url: string }) => (
-    <div data-testid="tile-layer" data-url={url} />
+  TileLayer: ({ url, attribution, }: { url: string; attribution: string; }) => (
+    <div
+      data-testid="tile-layer"
+      data-url={url}
+      data-attribution={attribution}
+    />
   ),
 
   Polyline: ({
@@ -148,7 +152,22 @@ const createRoute = (
       },
       risk_level: riskLevel,
       assessment_status: "COMPLETE",
-      forecasts: [],
+      forecasts: [
+        {
+          forecast_hour: 6,
+          estimated_time: "2026-12-09T10:00:00Z",
+          sample_time: "2026-12-09T10:00:00Z",
+          risk_level: riskLevel,
+          assessment_status: "COMPLETE",
+        },
+        {
+          forecast_hour: 12,
+          estimated_time: "2026-12-09T16:00:00Z",
+          sample_time: "2026-12-09T16:00:00Z",
+          risk_level: id === "route-1" ? "HIGH" : "LOW",
+          assessment_status: "COMPLETE",
+        },
+      ],
     },
   ],
   checkpoints: [
@@ -176,7 +195,45 @@ const createRoute = (
         visibility_meters: 16093.44,
         weather_code: 0,
       },
-      forecasts: [],
+      forecasts: [
+        {
+          forecast_hour: 6,
+          estimated_time: "2026-12-09T10:00:00Z",
+          sample_time: "2026-12-09T10:00:00Z",
+          weather: {
+            sample_time: "2026-12-09T10:00:00Z",
+            temperature_f: 75,
+            wind_speed_mph: 12,
+            rain_inches: 0,
+            showers_inches: 0,
+            rainfall_inches: 0,
+            snowfall_inches: 0,
+            precipitation_probability_percent: 20,
+            visibility_meters: 16093.44,
+            weather_code: 0,
+          },
+          risk: {
+            wind_risk: riskLevel,
+            rain_risk: riskLevel,
+            snow_risk: riskLevel,
+            overall_risk: riskLevel,
+            assessment_status: "COMPLETE",
+          },
+        },
+        {
+          forecast_hour: 12,
+          estimated_time: "2026-12-09T16:00:00Z",
+          sample_time: "2026-12-09T16:00:00Z",
+          weather: null,
+          risk: {
+            wind_risk: "LOW",
+            rain_risk: "LOW",
+            snow_risk: "LOW",
+            overall_risk: "LOW",
+            assessment_status: "COMPLETE",
+          },
+        },
+      ],
     },
   ],
 });
@@ -200,7 +257,8 @@ describe("LeafletRouteMap", () => {
   const renderMap = (
     selectedRouteId = "route-2",
     routes = mockRoutes,
-    selectedCheckpointIndex: number | null = 1
+    selectedCheckpointIndex: number | null = 1,
+    selectedForecastHour = 6
   ) =>
     render(
       <LeafletRouteMap
@@ -210,10 +268,11 @@ describe("LeafletRouteMap", () => {
         onSelectCheckpoint={mockOnSelectCheckpoint}
         origin={origin}
         destination={destination}
+        selectedForecastHour={selectedForecastHour}
       />
     );
 
-  it("renders the map container and OpenStreetMap tile layer", () => {
+  it("renders the map container with Open-Meteo and OpenStreetMap attribution", () => {
     renderMap();
 
     expect(screen.getByTestId("map-container")).toBeInTheDocument();
@@ -223,9 +282,16 @@ describe("LeafletRouteMap", () => {
       JSON.stringify([origin.latitude, origin.longitude])
     );
 
-    expect(screen.getByTestId("tile-layer")).toHaveAttribute(
-      "data-url",
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+    const tileLayer = screen.getByTestId("tile-layer");
+
+    expect(tileLayer).toHaveAttribute(
+      "data-attribution",
+      expect.stringContaining("Open-Meteo")
+    );
+
+    expect(tileLayer).toHaveAttribute(
+      "data-attribution",
+      expect.stringContaining("OpenStreetMap")
     );
   });
 
@@ -337,5 +403,113 @@ describe("LeafletRouteMap", () => {
     fireEvent.click(markers[0]);
 
     expect(mockOnSelectCheckpoint).not.toHaveBeenCalled();
+  });
+
+  it("uses the selected forecast hour to determine route segment colours", () => {
+    const { rerender } = render(
+      <LeafletRouteMap
+        routes={mockRoutes}
+        selectedRouteId="route-2"
+        selectedCheckpointIndex={1}
+        selectedForecastHour={6}
+        onSelectCheckpoint={mockOnSelectCheckpoint}
+        origin={origin}
+        destination={destination}
+      />
+    );
+
+    const getSelectedRouteColour = () =>
+      JSON.parse(
+        screen.getAllByTestId("polyline")[1].getAttribute("data-path-options")!
+      ).color;
+
+    expect(getSelectedRouteColour()).toBe("#eab308");
+
+    rerender(
+      <LeafletRouteMap
+        routes={mockRoutes}
+        selectedRouteId="route-2"
+        selectedCheckpointIndex={1}
+        selectedForecastHour={12}
+        onSelectCheckpoint={mockOnSelectCheckpoint}
+        origin={origin}
+        destination={destination}
+      />
+    );
+
+    expect(getSelectedRouteColour()).toBe("#16a34a");
+  });
+
+  it("uses the neutral colour when the selected segment forecast is missing", () => {
+    const routesWithoutSelectedForecast = mockRoutes.map((route) => ({
+      ...route,
+      risk_segments: route.risk_segments.map((segment) => ({
+        ...segment,
+        forecasts: segment.forecasts.filter(
+          (forecast) => forecast.forecast_hour !== 12
+        ),
+      })),
+    }));
+
+    renderMap("route-2", routesWithoutSelectedForecast, 1, 12);
+
+    const polylines = screen.getAllByTestId("polyline");
+
+    expect(
+      JSON.parse(polylines[1].getAttribute("data-path-options")!).color
+    ).toBe("#64748b");
+  });
+
+  it("uses the selected forecast risk for checkpoint marker colours", () => {
+    const { rerender } = render(
+      <LeafletRouteMap
+        routes={mockRoutes}
+        selectedRouteId="route-2"
+        selectedCheckpointIndex={1}
+        selectedForecastHour={6}
+        onSelectCheckpoint={mockOnSelectCheckpoint}
+        origin={origin}
+        destination={destination}
+      />
+    );
+
+    const getSelectedCheckpointIcon = () =>
+      screen.getAllByTestId("marker")[1].getAttribute("data-icon-html");
+
+    expect(getSelectedCheckpointIcon()).toContain("background: #eab308");
+
+    rerender(
+      <LeafletRouteMap
+        routes={mockRoutes}
+        selectedRouteId="route-2"
+        selectedCheckpointIndex={1}
+        selectedForecastHour={12}
+        onSelectCheckpoint={mockOnSelectCheckpoint}
+        origin={origin}
+        destination={destination}
+      />
+    );
+
+    expect(getSelectedCheckpointIcon()).toContain("background: #16a34a");
+  });
+
+  it("uses the neutral colour when the selected checkpoint forecast is missing", () => {
+    const routesWithoutSelectedForecast = mockRoutes.map((route) => ({
+      ...route,
+      checkpoints: route.checkpoints.map((checkpoint) => ({
+        ...checkpoint,
+        forecasts: checkpoint.forecasts.filter(
+          (forecast) => forecast.forecast_hour !== 12
+        ),
+      })),
+    }));
+
+    renderMap("route-2", routesWithoutSelectedForecast, 1, 12);
+
+    expect(
+      screen
+        .getAllByTestId("marker")[1]
+        .getAttribute("data-icon-html")
+    ).toContain("background: #64748b");
   });
 });

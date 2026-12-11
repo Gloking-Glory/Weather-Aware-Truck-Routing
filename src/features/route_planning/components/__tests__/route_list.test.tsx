@@ -202,4 +202,35 @@ describe("RouteList", () => {
 
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
+
+  it.each(["NO_SAFE_ROUTE", "INSUFFICIENT_DATA"] as const)(
+    "does not mark any route as recommended for %s",
+    (analysisStatus) => {
+      const analysisWithoutRecommendation: RouteAnalysisResponse = {
+        ...mockAnalysis,
+        analysis_status: analysisStatus,
+        recommended_route_id: null,
+      };
+
+      render(
+        <RouteList
+          analysis={analysisWithoutRecommendation}
+          selectedRouteId="route-2"
+          onSelectRoute={onSelectRoute}
+        />
+      );
+
+      const selectedCard = screen.getByRole("button", {
+        name: /Weather-Safe Route/,
+      });
+
+      expect(selectedCard).toHaveAttribute("aria-pressed", "true");
+
+      expect(
+        within(selectedCard).getByText("Selected")
+      ).toBeInTheDocument();
+
+      expect(screen.queryByText("Recommended")).not.toBeInTheDocument();
+    }
+  );
 });

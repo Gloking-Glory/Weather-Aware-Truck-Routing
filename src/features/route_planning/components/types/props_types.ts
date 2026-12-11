@@ -26,6 +26,7 @@ export interface RouteMapProps {
   origin: LocationSelection;
   destination: LocationSelection;
   selectedCheckpointIndex: number | null;
+  selectedForecastHour: number;
   onSelectCheckpoint: (checkpointIndex: number) => void;
 }
 
@@ -35,6 +36,7 @@ export interface LeafletRouteMapProps {
   origin: LocationSelection;
   destination: LocationSelection;
   selectedCheckpointIndex: number | null;
+  selectedForecastHour: number;
   onSelectCheckpoint: (checkpointIndex: number) => void;
 }
 
