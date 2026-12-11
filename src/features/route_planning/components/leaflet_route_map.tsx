@@ -64,6 +64,26 @@ function formatWeatherValue(
   return value === null ? "Unavailable" : `${value}${unit}`;
 }
 
+function getSelectedSegmentRisk(
+  segment: RouteAlternative["risk_segments"][number],
+  forecastHour: number
+): RiskLevel | null {
+  return (
+    segment.forecasts.find(
+      (forecast) => forecast.forecast_hour === forecastHour
+    )?.risk_level ?? null
+  );
+}
+
+function getSelectedCheckpointForecast(
+  checkpoint: RouteAlternative["checkpoints"][number],
+  forecastHour: number
+) {
+  return checkpoint.forecasts.find(
+    (forecast) => forecast.forecast_hour === forecastHour
+  );
+}
+
 function FitSelectedRoute({ route }: { route: RouteAlternative }) {
   const map = useMap();
 
@@ -87,6 +107,7 @@ export default function LeafletRouteMap({
   origin,
   destination,
   selectedCheckpointIndex,
+  selectedForecastHour,
   onSelectCheckpoint,
 }: LeafletRouteMapProps) {
   const selectedRoute =
@@ -132,7 +153,7 @@ export default function LeafletRouteMap({
       className="h-full w-full"
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        attribution='Weather data: <a href="https://open-meteo.com/">Open-Meteo</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
@@ -143,25 +164,35 @@ export default function LeafletRouteMap({
 
         return (
           <Fragment key={route.id}>
-            {route.risk_segments.map((segment) => (
-              <Polyline
-                key={segment.id}
-                positions={segment.geometry.coordinates.map(
-                  toLeafletPosition
-                )}
-                pathOptions={{
-                  color: segment.risk_level
-                    ? RISK_COLORS[segment.risk_level]
-                    : UNASSESSED_COLOR,
-                  weight: isSelected ? 7 : 4,
-                  opacity: isSelected ? 0.95 : 0.3,
-                }}
-              />
-            ))}
+            {route.risk_segments.map((segment) => {
+              const riskLevel = getSelectedSegmentRisk(
+                segment,
+                selectedForecastHour
+              );
+
+              return (
+                <Polyline
+                  key={segment.id}
+                  positions={segment.geometry.coordinates.map(toLeafletPosition)}
+                  pathOptions={{
+                    color: riskLevel
+                      ? RISK_COLORS[riskLevel]
+                      : UNASSESSED_COLOR,
+                    weight: isSelected ? 7 : 4,
+                    opacity: isSelected ? 0.95 : 0.3,
+                  }}
+                />
+              );
+            })}
 
             {route.checkpoints.map((checkpoint) => {
-              const weather = checkpoint.weather;
-              const riskLevel = checkpoint.risk_level;
+              const selectedForecast = getSelectedCheckpointForecast(
+                checkpoint, selectedForecastHour
+              );
+
+              const weather = selectedForecast?.weather ?? null;
+              const riskLevel = selectedForecast?.risk.overall_risk ?? null;
+              const assessmentStatus = selectedForecast?.risk.assessment_status ?? "UNAVAILABLE";
 
               return (
                 <Marker
@@ -198,12 +229,19 @@ export default function LeafletRouteMap({
                         Checkpoint {checkpoint.checkpoint_index + 1} —{" "}
                         {checkpoint.distance_miles.toFixed(1)} miles
                       </p>
+                  
+                      <p>Forecast hour: {selectedForecastHour}</p>
 
-                      <p>Risk: {riskLevel ?? "Unclassified"}</p>
+                      <p>Risk: {riskLevel ?? "Unassessed"}</p>
 
-                      <p>
-                        Assessment: {checkpoint.risk_assessment_status}
-                      </p>
+                      <p>Assessment: {assessmentStatus}</p>
+
+                      {selectedForecast && (
+                        <>
+                          <p>Estimated forecast time: {selectedForecast.estimated_time}</p>
+                          <p>Weather sample time: {selectedForecast.sample_time}</p>
+                        </>
+                      )}
 
                       {weather ? (
                         <>
@@ -224,19 +262,13 @@ export default function LeafletRouteMap({
                           </p>
 
                           <p>
-                            Rainfall:{" "}
-                            {formatWeatherValue(
-                              weather.rainfall_inches,
-                              " inches"
-                            )}
+                            Rainfall accumulation (previous hour):{" "}
+                            {formatWeatherValue(weather.rainfall_inches, " inches")}
                           </p>
 
                           <p>
-                            Snowfall:{" "}
-                            {formatWeatherValue(
-                              weather.snowfall_inches,
-                              " inches"
-                            )}
+                            Snowfall accumulation (previous hour):{" "}
+                            {formatWeatherValue(weather.snowfall_inches, " inches")}
                           </p>
 
                           <p>

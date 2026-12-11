@@ -1,4 +1,8 @@
-import { MockRouteService } from "./mock_route_service";
+import { HttpRouteService } from "./http_route_service";
 import type { RouteService } from "./route_service";
 
-export const routeService: RouteService = new MockRouteService();
+const routeApiBaseUrl =
+  process.env.NEXT_PUBLIC_ROUTE_API_BASE_URL ?? "";
+
+export const routeService: RouteService =
+  new HttpRouteService(routeApiBaseUrl);

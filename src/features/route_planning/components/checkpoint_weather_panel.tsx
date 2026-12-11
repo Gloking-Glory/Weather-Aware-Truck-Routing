@@ -98,9 +98,14 @@ const getWeatherSummary = (
   }
 
   const details = [
-    `Rain: ${formatValue(weather.rain_inches, "in")}`,
-    `Showers: ${formatValue(weather.showers_inches, "in")}`,
-    `Snowfall: ${formatValue(weather.snowfall_inches, "in")}`,
+    `Rainfall accumulation (previous hour): ${formatValue(
+      weather.rainfall_inches,
+      "in"
+    )}`,
+    `Snowfall accumulation (previous hour): ${formatValue(
+      weather.snowfall_inches,
+      "in"
+    )}`,
   ];
 
   return details.join(" · ");
@@ -212,6 +217,11 @@ export const CheckpointWeatherPanel = ({
 
         <p className="mt-1 text-sm text-slate-600">
           {getWeatherSummary(weather)}
+        </p>
+
+        <p className="mt-2 text-xs text-slate-500">
+          Rainfall and snowfall values represent accumulated amounts over
+          the preceding hour, not instantaneous precipitation rates.
         </p>
 
         {weather && (

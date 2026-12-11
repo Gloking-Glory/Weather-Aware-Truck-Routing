@@ -188,6 +188,7 @@ export default function Home() {
                             origin={submittedRequest.origin}
                             destination={submittedRequest.destination}
                             selectedCheckpointIndex={selectedCheckpointIndex}
+                            selectedForecastHour={selectedForecastHour}
                             onSelectCheckpoint={setSelectedCheckpointIndex}
                           />
                         </section>
