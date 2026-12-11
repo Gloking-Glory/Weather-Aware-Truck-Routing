@@ -10,10 +10,6 @@ interface GeoapifyResult {
   lon?: number;
 }
 
-interface GeoapifyResponse {
-  results?: GeoapifyResult[];
-}
-
 export async function searchWithGeoapify(
   query: string
 ): Promise<LocationSuggestion[]> {
